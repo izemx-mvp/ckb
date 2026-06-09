@@ -1,0 +1,1872 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CKB Agent — Comptabilité & Fiscalité IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0D0F14;--ink2:#161A24;--ink3:#1E2330;--ink4:#252B3A;--ink5:#2E3547;
+  --line:rgba(255,255,255,0.07);--line2:rgba(255,255,255,0.12);--line3:rgba(255,255,255,0.2);
+  --gold:#C9973A;--gold2:#E5B45A;--gold3:#F5CC7A;--gbg:rgba(201,151,58,0.08);--gbr:rgba(201,151,58,0.25);
+  --sky:#4A8FD4;--skybg:rgba(74,143,212,0.08);--skybr:rgba(74,143,212,0.22);
+  --sage:#38B07A;--sagebg:rgba(56,176,122,0.08);--sagebr:rgba(56,176,122,0.22);
+  --coral:#D45A42;--coralbg:rgba(212,90,66,0.08);--coralbr:rgba(212,90,66,0.22);
+  --amber:#D4883A;--amberbg:rgba(212,136,58,0.08);--amberbr:rgba(212,136,58,0.22);
+  --t:#E8E4DC;--t2:#9A9590;--t3:#5A5650;--t4:#38352F;
+  --r:8px;--rs:5px;--rl:12px;
+}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;background:var(--ink);color:var(--t);font-size:13px}
+.app{display:flex;height:100vh}
+
+/* ── SIDEBAR ── */
+.sb{width:52px;background:var(--ink2);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 0;gap:4px;flex-shrink:0;transition:width .2s}
+.sb.open{width:210px;align-items:flex-start;padding:14px 10px}
+.sb-logo{width:32px;height:32px;background:var(--gbg);border:1px solid var(--gbr);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--gold);flex-shrink:0;margin-bottom:12px}
+.sb.open .sb-logo{margin-left:2px}
+.sb-nav{display:flex;flex-direction:column;gap:2px;width:100%}
+.sb-btn{width:32px;height:32px;border-radius:var(--rs);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .12s;border:1px solid transparent;position:relative;flex-shrink:0}
+.sb.open .sb-btn{width:100%;height:36px;justify-content:flex-start;gap:9px;padding:0 9px}
+.sb-btn:hover{background:var(--ink3);color:var(--t)}
+.sb-btn.on{background:var(--gbg);border-color:var(--gbr);color:var(--gold2)}
+.sb-btn-ico{font-size:15px;flex-shrink:0}
+.sb-btn-lbl{display:none;font-size:12px;font-weight:500;white-space:nowrap}
+.sb.open .sb-btn-lbl{display:block}
+.sb-badge{position:absolute;top:2px;right:2px;width:14px;height:14px;background:var(--coral);border-radius:50%;font-size:8px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center}
+.sb.open .sb-badge{position:static;margin-left:auto;width:auto;padding:0 5px;border-radius:8px}
+.sb-divider{width:32px;height:1px;background:var(--line);margin:6px 0}
+.sb.open .sb-divider{width:100%}
+.sb-bot{margin-top:auto;width:100%;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sb.open .sb-bot{align-items:flex-start}
+.sb-av{width:32px;height:32px;background:var(--gbg);border:1px solid var(--gbr);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--gold)}
+
+/* ── MAIN ── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{padding:0 20px;height:48px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;background:var(--ink);flex-shrink:0}
+.bc{display:flex;align-items:center;gap:6px;font-size:12px}
+.bc-a{color:var(--t3);cursor:pointer}.bc-a:hover{color:var(--t2)}
+.bc-sep{color:var(--t4)}
+.bc-cur{color:var(--t);font-weight:600}
+.tb-r{display:flex;align-items:center;gap:8px}
+.status{display:flex;align-items:center;gap:5px;background:var(--sagebg);border:1px solid var(--sagebr);border-radius:20px;padding:3px 10px;font-size:11px;color:var(--sage)}
+.sdot{width:5px;height:5px;background:var(--sage);border-radius:50%;animation:p 2s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.icob{width:30px;height:30px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--rs);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;color:var(--t2)}
+.icob:hover{border-color:var(--line2);color:var(--t)}
+.content{flex:1;overflow:hidden;display:flex}
+.view{display:none;flex:1;overflow:hidden}
+.view.on{display:flex}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:var(--rs);font-size:12px;font-weight:600;font-family:'Inter',sans-serif;cursor:pointer;border:none;transition:all .12s;white-space:nowrap}
+.btn-gold{background:var(--gold);color:#0D0F14}.btn-gold:hover{background:var(--gold2)}
+.btn-ghost{background:var(--ink4);border:1px solid var(--line2);color:var(--t2)}.btn-ghost:hover{color:var(--t);border-color:var(--line3)}
+.btn-sky{background:var(--skybg);border:1px solid var(--skybr);color:var(--sky)}.btn-sky:hover{background:rgba(74,143,212,0.14)}
+.btn-sage{background:var(--sagebg);border:1px solid var(--sagebr);color:var(--sage)}.btn-sage:hover{background:rgba(56,176,122,0.14)}
+.btn-sm{padding:4px 8px;font-size:11px}
+
+/* ── TAGS ── */
+.tag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:600;letter-spacing:.03em}
+.tg{background:var(--gbg);border:1px solid var(--gbr);color:var(--gold)}
+.tgr{background:var(--sagebg);border:1px solid var(--sagebr);color:var(--sage)}
+.tr{background:var(--coralbg);border:1px solid var(--coralbr);color:var(--coral)}
+.tb{background:var(--skybg);border:1px solid var(--skybr);color:var(--sky)}
+.ta{background:var(--amberbg);border:1px solid var(--amberbr);color:var(--amber)}
+
+/* ── CARD ── */
+.card{background:var(--ink3);border:1px solid var(--line);border-radius:var(--r)}
+.c-hd{padding:11px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.c-tit{font-size:12px;font-weight:600}
+.c-body{padding:14px}
+
+/* ── CHAT ── */
+.chat-msgs{padding:12px 14px;display:flex;flex-direction:column;gap:9px;max-height:220px;overflow-y:auto}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.m-av{width:24px;height:24px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;flex-shrink:0;margin-top:1px}
+.m-u .m-av{background:var(--ink5);color:var(--t2)}
+.m-ai .m-av{background:var(--gbg);color:var(--gold);border:1px solid var(--gbr)}
+.m-bbl{background:var(--ink4);border:1px solid var(--line);border-radius:7px;padding:7px 11px;font-size:12px;line-height:1.6;max-width:90%}
+.m-ai .m-bbl{background:var(--ink2);border-color:var(--line2)}
+.chat-inp-row{padding:10px 12px;border-top:1px solid var(--line);display:flex;gap:6px;align-items:center}
+.cinp{flex:1;background:var(--ink);border:1px solid var(--line2);border-radius:var(--rs);padding:7px 11px;font-size:12px;color:var(--t);font-family:'Inter',sans-serif;outline:none}
+.cinp:focus{border-color:var(--gbr)}
+.cinp::placeholder{color:var(--t3)}
+@keyframes td{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}}
+.td{display:inline-block;width:4px;height:4px;background:var(--t3);border-radius:50%;animation:td 1.1s infinite}
+.td:nth-child(2){animation-delay:.12s}.td:nth-child(3){animation-delay:.24s}
+
+/* ── CLIENTS VIEW ── */
+#v-cl{flex-direction:column;padding:24px;overflow-y:auto;gap:18px}
+.cl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.cl-card{background:var(--ink3);border:1px solid var(--line);border-radius:var(--rl);padding:18px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+.cl-card:hover{border-color:var(--line2);transform:translateY(-1px)}
+.cl-card.sel{border-color:var(--gbr);background:var(--gbg)}
+.cl-card::after{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold);opacity:0;transition:opacity .15s}
+.cl-card.sel::after,.cl-card:hover::after{opacity:1}
+.cl-av{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.cl-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.cl-stat{background:var(--ink2);border-radius:var(--rs);padding:7px 8px;text-align:center}
+.cl-stat-v{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.cl-stat-l{font-size:9px;color:var(--t3);margin-top:1px;text-transform:uppercase;letter-spacing:.04em}
+
+/* ── CLIENT DETAIL ── */
+#v-det{flex-direction:column;overflow:hidden}
+.det-layout{display:flex;flex:1;overflow:hidden}
+
+/* Left panel */
+.det-left{width:220px;background:var(--ink2);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.det-cl-info{padding:14px;border-bottom:1px solid var(--line)}
+.det-menu{padding:8px;flex:1;overflow-y:auto}
+.det-menu-lbl{font-size:9px;font-weight:700;color:var(--t4);text-transform:uppercase;letter-spacing:.1em;padding:6px 8px 4px}
+.det-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--rs);cursor:pointer;font-size:12px;font-weight:500;color:var(--t2);transition:all .12s;margin-bottom:1px;border:1px solid transparent}
+.det-item:hover{background:var(--ink3);color:var(--t)}
+.det-item.on{background:var(--gbg);border-color:var(--gbr);color:var(--gold2)}
+.det-item-ico{font-size:14px;flex-shrink:0}
+.det-item-sub{font-size:10px;color:var(--t3);margin-top:1px}
+.det-item.on .det-item-sub{color:var(--gold);opacity:.7}
+
+/* Right workspace */
+.det-work{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.work-panels{flex:1;overflow:hidden;display:flex}
+.wpanel{display:none;flex:1;overflow:hidden}
+.wpanel.on{display:flex}
+
+/* ── SAISIE PANEL ── */
+.saisie-lyt{display:flex;flex:1;overflow:hidden}
+.saisie-main{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.saisie-pcm{width:230px;border-left:1px solid var(--line);background:var(--ink2);display:flex;flex-direction:column;overflow:hidden}
+
+/* Upload zone */
+.upload-zone{border:2px dashed var(--line2);border-radius:var(--r);padding:20px;text-align:center;cursor:pointer;transition:all .15s}
+.upload-zone:hover{border-color:var(--gbr);background:var(--gbg)}
+.upload-zone.drag{border-color:var(--gold);background:var(--gbg)}
+
+/* Ecriture table */
+.etbl{width:100%;border-collapse:collapse}
+.etbl th{padding:7px 11px;font-size:9px;font-weight:700;color:var(--t3);letter-spacing:.09em;text-transform:uppercase;text-align:left;background:var(--ink2)}
+.etbl td{padding:9px 11px;font-size:12px;border-top:1px solid var(--line)}
+.etbl tr:hover td{background:rgba(255,255,255,.015)}
+.cpill{display:inline-flex;background:var(--ink4);border:1px solid var(--line2);border-radius:4px;padding:2px 6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold)}
+.dv{color:var(--sky);font-family:'JetBrains Mono',monospace;font-size:11px}
+.cv{color:var(--sage);font-family:'JetBrains Mono',monospace;font-size:11px}
+.bal-row{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--ink2);border-top:1px solid var(--line);font-size:11px}
+
+/* PCM */
+.pcm-wrap{display:flex;flex-direction:column;height:100%}
+.pcm-hd{padding:11px;border-bottom:1px solid var(--line)}
+.srch{background:var(--ink);border:1px solid var(--line2);border-radius:var(--rs);padding:6px 10px;font-size:11px;color:var(--t);font-family:'Inter',sans-serif;outline:none;width:100%}
+.srch:focus{border-color:var(--gbr)}.srch::placeholder{color:var(--t3)}
+.pcm-body{flex:1;overflow-y:auto;padding:7px}
+.pcm-cls{border-radius:var(--rs);overflow:hidden;border:1px solid var(--line);margin-bottom:4px}
+.pcm-ch{display:flex;align-items:center;gap:6px;padding:7px 10px;background:var(--ink3);cursor:pointer;font-size:11px;font-weight:600}
+.pcm-ch:hover{background:var(--ink4)}
+.pcm-cn{background:var(--gbg);border:1px solid var(--gbr);color:var(--gold);font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace}
+.pcm-accs{padding:4px;background:var(--ink2);display:none}
+.pcm-accs.open{display:block}
+.pcm-acc{display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:3px;cursor:pointer;font-size:11px}
+.pcm-acc:hover{background:var(--ink3)}
+.pcm-an{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);min-width:34px}
+.pcm-al{color:var(--t2);flex:1}
+
+/* ── DECLARATIONS PANEL ── */
+.decl-lyt{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.decl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.decl-card{background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.decl-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.decl-amt{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;color:var(--gold)}
+.decl-base{font-size:10px;color:var(--t3);margin-bottom:10px}
+.dcalc{background:var(--ink2);border:1px solid var(--line);border-radius:var(--rs);padding:10px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.9}
+.drow{display:flex;justify-content:space-between}
+.drow.tot{border-top:1px solid var(--line2);padding-top:6px;margin-top:3px}
+.drow.tot span:last-child{color:var(--gold);font-size:12px;font-weight:600}
+
+/* ── LIASSE PANEL ── */
+.liasse-lyt{display:flex;flex:1;overflow:hidden}
+
+/* Roadmap sidebar */
+.rm-side{width:260px;background:var(--ink2);border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0}
+.rm-hd{padding:14px;border-bottom:1px solid var(--line)}
+.rm-tit{font-size:13px;font-weight:700;margin-bottom:4px}
+.rm-prog-wrap{margin-top:10px}
+.rm-prog-lbl{display:flex;justify-content:space-between;font-size:10px;color:var(--t2);margin-bottom:5px}
+.rm-bar{background:var(--ink5);border-radius:10px;height:4px;overflow:hidden}
+.rm-fill{height:100%;background:var(--gold);border-radius:10px;transition:width .4s}
+.rm-steps{flex:1;overflow-y:auto;padding:10px}
+.rms{display:flex;cursor:pointer;margin-bottom:0}
+.rms-line{display:flex;flex-direction:column;align-items:center;margin-right:10px;flex-shrink:0}
+.rms-circ{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:2px solid transparent;transition:all .2s}
+.rms.done .rms-circ{background:var(--sage);color:#0D0F14;border-color:var(--sage)}
+.rms.act .rms-circ{background:var(--gbg);color:var(--gold);border-color:var(--gold)}
+.rms.wait .rms-circ{background:var(--ink4);color:var(--t3);border-color:var(--ink5)}
+.rms.warn .rms-circ{background:var(--amberbg);color:var(--amber);border-color:var(--amber)}
+.rms-conn{width:2px;flex:1;min-height:16px;margin:2px 0}
+.rms.done .rms-conn{background:var(--sage)}
+.rms.act .rms-conn{background:var(--gbr)}
+.rms.wait .rms-conn,.rms.warn .rms-conn{background:var(--line2)}
+.rms:last-child .rms-conn{display:none}
+.rms-body{flex:1;padding:3px 0 16px;min-width:0}
+.rms-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.rms-nm{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rms.done .rms-nm{color:var(--sage)}.rms.act .rms-nm{color:var(--gold2)}.rms.wait .rms-nm{color:var(--t3)}.rms.warn .rms-nm{color:var(--amber)}
+.rms-pct{font-size:10px;font-family:'JetBrains Mono',monospace;flex-shrink:0;margin-left:6px}
+.rms.done .rms-pct{color:var(--sage)}.rms.act .rms-pct{color:var(--gold)}.rms.wait .rms-pct{color:var(--t4)}
+.rms-sub{font-size:10px;color:var(--t3)}
+.pmin{height:3px;background:var(--ink5);border-radius:3px;overflow:hidden;margin-top:4px}
+.pmin-f{height:100%;border-radius:3px}
+
+/* Liasse detail */
+.rm-det{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.rm-det-hd{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rm-det-num{font-size:10px;font-weight:700;color:var(--gold);font-family:'JetBrains Mono',monospace;background:var(--gbg);border:1px solid var(--gbr);border-radius:4px;padding:3px 7px}
+.rm-det-tit{font-size:14px;font-weight:700}
+.rm-det-sub{font-size:11px;color:var(--t2)}
+.rm-det-body{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:16px}
+
+/* Detail sections */
+.det-sec-tit{font-size:10px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.09em;margin-bottom:9px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+
+/* Doc rows */
+.doc-row{display:flex;align-items:center;gap:8px;padding:8px 11px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--rs);font-size:11px;margin-bottom:5px;cursor:pointer;transition:all .12s}
+.doc-row:hover{border-color:var(--line2)}
+.doc-row.ok{background:var(--sagebg);border-color:var(--sagebr)}
+.doc-row.mis{background:var(--amberbg);border-color:var(--amberbr)}
+.doc-row.err{background:var(--coralbg);border-color:var(--coralbr)}
+.doc-row.agent{background:var(--skybg);border-color:var(--skybr)}
+.d-ico{font-size:13px;flex-shrink:0}
+.d-nm{flex:1;font-weight:500}
+.d-st{font-size:9px;font-weight:600}
+.doc-row.ok .d-st{color:var(--sage)}.doc-row.mis .d-st{color:var(--amber)}.doc-row.err .d-st{color:var(--coral)}.doc-row.agent .d-st{color:var(--sky)}
+
+/* AI action rows */
+.ai-act{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px;cursor:pointer;transition:all .12s}
+.ai-act:hover{border-color:var(--gbr);background:var(--gbg)}
+.ai-act.done{background:var(--sagebg);border-color:var(--sagebr)}
+.ai-act.pending{border-color:var(--gbr)}
+.ai-act-ico{font-size:15px;flex-shrink:0;margin-top:1px}
+.ai-act-body{flex:1}
+.ai-act-tit{font-weight:600;margin-bottom:2px;font-size:12px}
+.ai-act-sub{font-size:10px;color:var(--t3);line-height:1.5}
+.ai-act.done .ai-act-sub{color:var(--sage)}
+
+/* Anomalies */
+.anom{display:flex;gap:8px;align-items:flex-start;padding:9px 11px;border-radius:var(--rs);font-size:11px;line-height:1.55;margin-bottom:5px}
+.anom.ok{background:var(--sagebg);border:1px solid var(--sagebr)}
+.anom.warn{background:var(--amberbg);border:1px solid var(--amberbr)}
+.anom.err{background:var(--coralbg);border:1px solid var(--coralbr)}
+.anom-ico{font-size:13px;flex-shrink:0;margin-top:1px}
+
+/* KPI mini */
+.kpi-mini{background:var(--ink3);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi-lbl{font-size:9px;color:var(--t3);font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.kpi-val{font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1}
+.kpi-sub{font-size:9px;color:var(--t3);margin-top:2px}
+
+/* Ctrl panel */
+.ctrl-lyt{flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
+.ctrl-item{display:flex;align-items:center;gap:10px;padding:11px 14px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--r)}
+.ctrl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* Sign/export */
+.sign-zone{background:var(--ink3);border:1px dashed var(--gbr);border-radius:var(--r);padding:28px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
+.sign-ico{font-size:36px}
+
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--ink5);border-radius:2px}
+
+.hist-dt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--t3)}
+.hist-jnl{font-size:10px;color:var(--t3)}
+.ctrl-val{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600}
+.ctrl-check-item{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--ink3);border:1px solid var(--line);border-radius:var(--rs);margin-bottom:4px;cursor:pointer;transition:all .12s}
+.ctrl-check-item:hover{border-color:var(--line2);background:var(--ink4)}
+.mdl-lbl{font-size:10px;font-weight:600;color:var(--t3);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.mdl-inp,.mdl-sel{width:100%;background:var(--ink3);border:1px solid var(--line2);border-radius:5px;padding:7px 10px;font-size:12px;color:var(--t);font-family:Inter,sans-serif;outline:none}
+.mdl-inp:focus,.mdl-sel:focus{border-color:var(--gbr)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<aside class="sb" id="sb">
+  <div class="sb-logo">CK</div>
+  <div class="sb-nav">
+    <div class="sb-btn on" id="sbi-cl" onclick="G('cl',this)" title="Clients"><span class="sb-btn-ico">🏢</span><span class="sb-btn-lbl">Portefeuille</span></div>
+    <div class="sb-btn" id="sbi-det" style="display:none" onclick="G('det',this)" title="Dossier"><span class="sb-btn-ico">📁</span><span class="sb-btn-lbl" id="sbi-det-lbl">Dossier</span></div>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-nav">
+    <div class="sb-btn" onclick="" title="Alertes"><span class="sb-btn-ico">🔔</span><span class="sb-btn-lbl">Alertes</span><span class="sb-badge">4</span></div>
+    <div class="sb-btn" onclick="" title="Paramètres"><span class="sb-btn-ico">⚙</span><span class="sb-btn-lbl">Paramètres</span></div>
+  </div>
+  <div class="sb-bot">
+    <div class="sb-av">CK</div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="icob" onclick="toggleSb()" title="Menu">☰</button>
+      <div class="bc" id="bc"><span class="bc-cur">Portefeuille clients</span></div>
+    </div>
+    <div class="tb-r">
+      <div class="status"><div class="sdot"></div>Agent IA actif</div>
+      <div class="icob">🔍</div>
+    </div>
+  </div>
+  <div class="content">
+
+    <div class="view on" id="v-cl" style="flex-direction:column;padding:22px;overflow-y:auto;gap:16px">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between">
+        <div>
+          <div style="font-size:20px;font-weight:700">Portefeuille clients</div>
+          <div style="font-size:12px;color:var(--t2);margin-top:3px">6 dossiers actifs · Exercice 2024</div>
+        </div>
+        <button class="btn btn-gold" onclick="openNewClientModal()">+ Nouveau client</button>
+      </div>
+      <div class="cl-grid" id="cl-grid"></div>
+    </div>
+
+    <div class="view" id="v-det" style="flex-direction:column;overflow:hidden">
+      <div class="det-layout">
+        <!-- Left menu -->
+        <div class="det-left">
+          <div class="det-cl-info">
+            <div style="display:flex;align-items:center;gap:9px;margin-bottom:10px">
+              <div class="cl-av" id="det-av" style="width:34px;height:34px;border-radius:8px;font-size:11px"></div>
+              <div>
+                <div style="font-size:12px;font-weight:700" id="det-nm"></div>
+                <div style="font-size:10px;color:var(--t3)" id="det-sc"></div>
+              </div>
+            </div>
+            <select style="background:var(--ink3);border:1px solid var(--line2);border-radius:var(--rs);padding:4px 8px;font-size:11px;color:var(--t);font-family:'Inter',sans-serif;outline:none;width:100%;cursor:pointer">
+              <option>Exercice 2024</option><option>Exercice 2023</option>
+            </select>
+          </div>
+          <div class="det-menu">
+            <div class="det-menu-lbl">Travaux</div>
+            <div class="det-item on" onclick="wP('saisie',this)">
+              <span class="det-item-ico">📝</span>
+              <div><div>Saisie comptable</div><div class="det-item-sub">Écritures · PCM</div></div>
+            </div>
+            <div class="det-item" onclick="wP('decl',this)">
+              <span class="det-item-ico">📄</span>
+              <div><div>Déclarations</div><div class="det-item-sub">TVA · IS · IR · TP</div></div>
+            </div>
+            <div class="det-item" onclick="wP('liasse',this)">
+              <span class="det-item-ico">📊</span>
+              <div><div>Liasse fiscale</div><div class="det-item-sub" id="det-liasse-sub">4 / 9 étapes</div></div>
+            </div>
+            <div class="det-item" onclick="wP('ctrl',this)">
+              <span class="det-item-ico">✅</span>
+              <div><div>Contrôle expert</div><div class="det-item-sub">Avant signature</div></div>
+            </div>
+            <div class="det-item" onclick="wP('sign',this)">
+              <span class="det-item-ico">🖊</span>
+              <div><div>Signature & Export</div><div class="det-item-sub">DGI · PDF</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right workspace -->
+        <div class="det-work">
+          <div class="work-panels">
+
+            <div class="wpanel on" id="wp-saisie">
+              <div class="saisie-lyt">
+                <div class="saisie-main">
+                  <!-- Upload facture -->
+                  <div class="card">
+                    <div class="c-hd">
+                      <span class="c-tit">📎 Importer une facture / document</span>
+                      <span class="tag tg">✦ Agent actif</span>
+                    </div>
+                    <div class="c-body">
+                      <div class="upload-zone" id="upload-zone" onclick="fakeUpload()">
+                        <div style="font-size:24px;margin-bottom:6px">📄</div>
+                        <div style="font-size:13px;font-weight:600;margin-bottom:3px">Glissez votre facture ici</div>
+                        <div style="font-size:11px;color:var(--t3)">PDF, image, Excel — l'agent analyse et génère l'écriture automatiquement</div>
+                        <button class="btn btn-ghost btn-sm" style="margin-top:10px">Parcourir les fichiers</button>
+                      </div>
+                      <div id="uploaded-doc" style="display:none;margin-top:10px">
+                        <div style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--sagebg);border:1px solid var(--sagebr);border-radius:var(--rs)">
+                          <span style="font-size:14px">📄</span>
+                          <div style="flex:1"><div style="font-size:12px;font-weight:600" id="doc-name">FACT-2024-089.pdf</div><div style="font-size:10px;color:var(--sage)">✓ Analysé par l'agent</div></div>
+                          <button class="btn btn-sage btn-sm" onclick="showAnalyse()">Analyse ↗</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Chat saisie -->
+                  <div class="card">
+                    <div class="c-hd">
+                      <span class="c-tit">💬 Décrire l'opération</span>
+                      <span class="tag tb">PCM Maroc</span>
+                    </div>
+                    <div class="chat-msgs" id="s-msgs">
+                      <div class="msg m-ai"><div class="m-av">✦</div><div class="m-bbl">Bonjour ! Importez une facture ou décrivez l'opération. Ex: <em>"Achat matières SNEP 24 000 TTC"</em>, <em>"Vente client Ahmed 60 000"</em>, <em>"Salaires novembre"</em>.</div></div>
+                    </div>
+                    <div class="chat-inp-row">
+                      <input class="cinp" id="s-inp" placeholder="Décrire l'opération en langage naturel…" onkeydown="if(event.key==='Enter')doSaisie()">
+                      <button class="btn btn-gold" onclick="doSaisie()">Générer ↗</button>
+                    </div>
+                  </div>
+
+                  <!-- Ecriture générée -->
+                  <div class="card" id="ec-card">
+                    <div class="c-hd">
+                      <div>
+                        <span class="c-tit">Écriture générée</span>
+                        <div style="font-size:10px;color:var(--t3);margin-top:1px" id="ec-ref">Journal Achats · JA/2024/0047</div>
+                      </div>
+                      <div style="display:flex;gap:5px">
+                        <button class="btn btn-sky btn-sm" onclick="showJustif()">📋 Voir justification légale</button>
+                        <button class="btn btn-ghost btn-sm">Modifier</button>
+                        <button class="btn btn-gold btn-sm">Valider ↗</button>
+                      </div>
+                    </div>
+                    <table class="etbl"><thead><tr><th>Compte</th><th>Libellé</th><th>Débit MAD</th><th>Crédit MAD</th></tr></thead>
+                    <tbody id="ec-rows">
+                      <tr><td><span class="cpill">6111</span></td><td>Achats de marchandises</td><td><span class="dv">20 000,00</span></td><td>—</td></tr>
+                      <tr><td><span class="cpill">3455</span></td><td>État, TVA récupérable</td><td><span class="dv">4 000,00</span></td><td>—</td></tr>
+                      <tr><td><span class="cpill">4411</span></td><td>Fournisseurs</td><td>—</td><td><span class="cv">24 000,00</span></td></tr>
+                    </tbody></table>
+                    <div class="bal-row"><span style="color:var(--t2)">Total débit</span><span class="dv" id="tot-d">24 000,00 MAD</span><span style="color:var(--sage);font-weight:700;font-size:11px">✓ Équilibrée</span><span class="cv" id="tot-c">24 000,00 MAD</span><span style="color:var(--t2)">Total crédit</span></div>
+                  </div>
+
+                  <!-- Justification modale inline -->
+                  <div class="card" id="justif-card" style="display:none;border-color:var(--skybr)">
+                    <div class="c-hd" style="background:var(--skybg)">
+                      <span class="c-tit" style="color:var(--sky)">📋 Justification de l'écriture — Agent CGI/DGI</span>
+                      <button class="btn btn-ghost btn-sm" onclick="el('justif-card').style.display='none'">✕</button>
+                    </div>
+                    <div id="justif-body" style="font-size:12px;line-height:1.8;color:var(--t2);padding:14px">
+                      <div style="font-size:11px;color:var(--sky);font-weight:600;margin-bottom:10px">💡 Ce panneau affiche automatiquement la justification légale de l'écriture générée</div>
+                      <div style="display:flex;flex-direction:column;gap:8px" id="justif-content">
+                        <div style="padding:10px 12px;background:var(--ink2);border-radius:var(--rs);border-left:3px solid var(--sky)">
+                          <div style="font-weight:600;color:var(--t);margin-bottom:4px">📖 Fondement légal</div>
+                          <div id="justif-legal">Article 10 du CGI marocain — Charges déductibles. L'achat de marchandises est une charge d'exploitation déductible si appuyé d'une facture originale.</div>
+                        </div>
+                        <div style="padding:10px 12px;background:var(--ink2);border-radius:var(--rs);border-left:3px solid var(--gold)">
+                          <div style="font-weight:600;color:var(--t);margin-bottom:4px">🔢 Comptes du PCM utilisés</div>
+                          <div id="justif-comptes">6111 (Achats marchandises) · 3455 (État TVA récupérable 20%) · 4411 (Fournisseurs et comptes rattachés)</div>
+                        </div>
+                        <div style="padding:10px 12px;background:var(--ink2);border-radius:var(--rs);border-left:3px solid var(--sage)">
+                          <div style="font-weight:600;color:var(--t);margin-bottom:4px">✅ Conditions de validité</div>
+                          <div id="justif-cond">Facture originale obligatoire (art. 146 CGI) · TVA récupérable si achat pour opération taxable · Montant concordant avec la facture physique</div>
+                        </div>
+                        <div style="padding:10px 12px;background:var(--ink2);border-radius:var(--rs);font-family:'JetBrains Mono',monospace;font-size:11px" id="justif-calc">
+                          <div style="color:var(--t2)">Base HT ............. <span style="color:var(--t)" id="j-ht">20 000,00 MAD</span></div>
+                          <div style="color:var(--t2)">TVA (20%) ............ <span style="color:var(--t)" id="j-tva">4 000,00 MAD</span></div>
+                          <div style="border-top:1px solid var(--line2);padding-top:5px;margin-top:3px;color:var(--gold)">Total TTC ............ <span id="j-ttc">24 000,00 MAD</span></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Historique avec navigation mois -->
+                  <div class="card">
+                    <div class="c-hd">
+                      <span class="c-tit">Historique des écritures</span>
+                      <div style="display:flex;align-items:center;gap:6px">
+                        <button class="btn btn-ghost btn-sm" onclick="prevMonth()">&#8592;</button>
+                        <span style="font-size:12px;font-weight:600;min-width:120px;text-align:center" id="hist-month-lbl">Novembre 2024</span>
+                        <button class="btn btn-ghost btn-sm" onclick="nextMonth()">&#8594;</button>
+                        <span style="font-size:10px;color:var(--t3);margin-left:4px" id="hist-count">47 écritures</span>
+                      </div>
+                    </div>
+                    <!-- Month pills -->
+                    <div style="padding:8px 12px;border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;flex-wrap:nowrap" id="month-pills"></div>
+                    <!-- Table -->
+                    <table class="etbl"><thead><tr><th>Date</th><th>Réf.</th><th>Journal</th><th>Libellé</th><th>Débit</th><th>Crédit</th><th>Statut</th></tr></thead>
+                    <tbody id="hist-tbody"></tbody></table>
+                    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--line);font-size:11px">
+                      <span style="color:var(--t2)">Total période</span>
+                      <div style="display:flex;gap:16px">
+                        <span>Débits : <span class="dv" id="hist-total-d">—</span></span>
+                        <span>Crédits : <span class="cv" id="hist-total-c">—</span></span>
+                      </div>
+                      <button class="btn btn-ghost btn-sm">Exporter ↗</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- PCM -->
+                <div class="saisie-pcm">
+                  <div class="pcm-wrap">
+                    <div class="pcm-hd">
+                      <div style="font-size:11px;font-weight:600;margin-bottom:7px;color:var(--t)">Plan Comptable Marocain</div>
+                      <input class="srch" type="text" placeholder="🔍 Chercher un compte…" oninput="filterPCM(this.value)">
+                    </div>
+                    <div class="pcm-body" id="pcm-body"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wpanel" id="wp-decl">
+              <div class="decl-lyt">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <div><div style="font-size:15px;font-weight:700">Déclarations fiscales</div><div style="font-size:11px;color:var(--t2);margin-top:2px">Novembre 2024 · Exercice en cours</div></div>
+                  <button class="btn btn-ghost" onclick="askDecl()">💬 Poser une question fiscale</button>
+                </div>
+                <div class="decl-grid">
+                  <div class="decl-card">
+                    <div class="decl-hd"><span style="font-size:13px;font-weight:700">TVA · Nov. 2024</span><span class="tag tr">À déposer</span></div>
+                    <div class="decl-amt">13 617 MAD</div>
+                    <div class="decl-base">Échéance : 20 décembre 2024 · Art. 110 CGI</div>
+                    <div class="dcalc">
+                      <div class="drow"><span>TVA collectée (CA 102 083)</span><span>20 417</span></div>
+                      <div class="drow"><span>TVA récupérable achats</span><span style="color:var(--sage)">- 6 800</span></div>
+                      <div class="drow tot"><span><strong>TVA nette due</strong></span><span>13 617 MAD</span></div>
+                    </div>
+                    <button class="btn btn-gold" style="margin-top:10px;width:100%;justify-content:center">Générer bordereau DGI ↗</button>
+                  </div>
+                  <div class="decl-card">
+                    <div class="decl-hd"><span style="font-size:13px;font-weight:700">IR Salaires · Nov. 2024</span><span class="tag tgr">Déposé ✓</span></div>
+                    <div class="decl-amt">8 420 MAD</div>
+                    <div class="decl-base">Déposé le 18/11/2024 · Art. 87 CGI</div>
+                    <div class="dcalc">
+                      <div class="drow"><span>Salaires bruts déclarés</span><span>124 000</span></div>
+                      <div class="drow"><span>IR retenu (barème)</span><span>8 420</span></div>
+                      <div class="drow"><span>CNSS patronal</span><span>9 672</span></div>
+                      <div class="drow tot"><span><strong>Total versé</strong></span><span>18 092 MAD</span></div>
+                    </div>
+                    <button class="btn btn-ghost" style="margin-top:10px;width:100%;justify-content:center">Voir attestation</button>
+                  </div>
+                  <div class="decl-card">
+                    <div class="decl-hd"><span style="font-size:13px;font-weight:700">IS · Acompte Q4</span><span class="tag ta">À préparer</span></div>
+                    <div class="decl-amt">14 600 MAD</div>
+                    <div class="decl-base">Échéance : 31 décembre 2024 · Art. 170 CGI</div>
+                    <div class="dcalc">
+                      <div class="drow"><span>IS N-1 base</span><span>58 400</span></div>
+                      <div class="drow"><span>Acompte 25%</span><span>14 600</span></div>
+                      <div class="drow"><span>Versés (3 acomptes)</span><span style="color:var(--sage)">43 800 ✓</span></div>
+                      <div class="drow tot"><span><strong>4e acompte</strong></span><span>14 600 MAD</span></div>
+                    </div>
+                    <button class="btn btn-gold" style="margin-top:10px;width:100%;justify-content:center">Préparer paiement ↗</button>
+                  </div>
+                  <div class="decl-card">
+                    <div class="decl-hd"><span style="font-size:13px;font-weight:700">Taxe Pro. 2025</span><span class="tag tb">Annuelle</span></div>
+                    <div class="decl-amt">32 000 MAD</div>
+                    <div class="decl-base">Échéance : 31 janvier 2025</div>
+                    <div class="dcalc">
+                      <div class="drow"><span>Base imposable</span><span>320 000</span></div>
+                      <div class="drow"><span>Taux TP</span><span>10%</span></div>
+                      <div class="drow tot"><span><strong>Taxe Professionnelle</strong></span><span>32 000 MAD</span></div>
+                    </div>
+                    <button class="btn btn-ghost" style="margin-top:10px;width:100%;justify-content:center">Préparer déclaration</button>
+                  </div>
+                </div>
+                <!-- Chat fiscal -->
+                <div class="card" id="decl-chat" style="display:none">
+                  <div class="c-hd"><span class="c-tit">⚖️ Assistant fiscal CGI / DGI</span><span class="tag tb">CGI 2024</span></div>
+                  <div class="chat-msgs" id="f-msgs">
+                    <div class="msg m-ai"><div class="m-av">✦</div><div class="m-bbl">Je réponds à vos questions fiscales en citant les articles du <strong>CGI marocain</strong>. Ex: <em>"Charges déductibles IS ?"</em>, <em>"Calcul cotisation minimale ?"</em></div></div>
+                  </div>
+                  <div class="chat-inp-row">
+                    <input class="cinp" id="f-inp" placeholder="Ex: Taux IS pour PME, charges non déductibles…" onkeydown="if(event.key==='Enter')doFiscal()">
+                    <button class="btn btn-gold" onclick="doFiscal()">Analyser ↗</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wpanel" id="wp-liasse">
+              <div class="liasse-lyt">
+                <!-- Roadmap -->
+                <div class="rm-side">
+                  <div class="rm-hd">
+                    <div class="rm-tit">Liasse fiscale 2024</div>
+                    <div style="font-size:10px;color:var(--t3)" id="rm-cl-nm">Client</div>
+                    <div class="rm-prog-wrap">
+                      <div class="rm-prog-lbl">
+                        <span id="rm-pct">44% complétée</span>
+                        <span id="rm-steps-lbl">4 / 9 étapes</span>
+                      </div>
+                      <div class="rm-bar"><div class="rm-fill" id="rm-fill" style="width:44%"></div></div>
+                    </div>
+                  </div>
+                  <div class="rm-steps" id="rm-steps"></div>
+                </div>
+                <!-- Detail étape -->
+                <div class="rm-det">
+                  <div class="rm-det-hd" id="rm-det-hd">
+                    <span class="rm-det-num" id="rm-num">05</span>
+                    <div style="flex:1">
+                      <div class="rm-det-tit" id="rm-tit">Résultat fiscal IS</div>
+                      <div class="rm-det-sub" id="rm-sub">Cliquez sur une étape de la roadmap</div>
+                    </div>
+                    <div id="rm-top-btns" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+                  </div>
+                  <div class="rm-det-body" id="rm-body">
+                    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t3);font-size:14px">← Sélectionnez une étape</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wpanel" id="wp-ctrl">
+              <div style="display:flex;flex:1;overflow:hidden">
+                <!-- Left: checklist -->
+                <div style="width:340px;flex-shrink:0;border-right:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden">
+                  <div style="padding:14px 16px;border-bottom:1px solid var(--line)">
+                    <div style="font-size:14px;font-weight:700">Contrôle expert-comptable</div>
+                    <div style="font-size:11px;color:var(--t2);margin-top:3px">15 contrôles DGI · Cliquez pour voir le document</div>
+                    <div style="display:flex;gap:8px;margin-top:10px">
+                      <div style="flex:1;background:var(--sagebg);border:1px solid var(--sagebr);border-radius:var(--rs);padding:7px;text-align:center">
+                        <div style="font-size:16px;font-weight:700;color:var(--sage)" id="ctrl-ok-cnt">12</div>
+                        <div style="font-size:9px;color:var(--t3)">Validés</div>
+                      </div>
+                      <div style="flex:1;background:var(--coralbg);border:1px solid var(--coralbr);border-radius:var(--rs);padding:7px;text-align:center">
+                        <div style="font-size:16px;font-weight:700;color:var(--coral)" id="ctrl-err-cnt">3</div>
+                        <div style="font-size:9px;color:var(--t3)">À corriger</div>
+                      </div>
+                      <div style="flex:1;background:var(--amberbg);border:1px solid var(--amberbr);border-radius:var(--rs);padding:7px;text-align:center">
+                        <div style="font-size:16px;font-weight:700;color:var(--amber)" id="ctrl-warn-cnt">0</div>
+                        <div style="font-size:9px;color:var(--t3)">En attente</div>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="flex:1;overflow-y:auto;padding:8px" id="ctrl-list"></div>
+                </div>
+                <!-- Right: document detail -->
+                <div style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+                  <div style="flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:14px" id="ctrl-detail">
+                    <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--t3);font-size:14px">
+                      ← Cliquez sur un contrôle pour voir le document
+                    </div>
+                  </div>
+                  <div class="card" style="margin:0 16px 16px;border-color:var(--gbr);flex-shrink:0">
+                    <div class="c-hd"><span class="c-tit">💬 Assistant de contrôle</span><span class="tag tg">✦ CGI</span></div>
+                    <div class="chat-msgs" id="ctrl-msgs">
+                      <div class="msg m-ai"><div class="m-av">✦</div><div class="m-bbl">Sélectionnez un point de contrôle. Je vous aide à analyser et corriger les anomalies détectées.</div></div>
+                    </div>
+                    <div class="chat-inp-row">
+                      <input class="cinp" id="ctrl-inp" placeholder="Ex: Comment corriger l'écart TVA/CPC ?" onkeydown="if(event.key==='Enter')doCtrl()">
+                      <button class="btn btn-gold" onclick="doCtrl()">Analyser ↗</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="wpanel" id="wp-sign">
+              <div style="flex:1;padding:20px;overflow-y:auto;display:flex;flex-direction:column;gap:14px">
+                <div style="font-size:15px;font-weight:700">Signature & Export</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                  <div class="kpi-mini"><div class="kpi-lbl">Liasse</div><div class="kpi-val" style="color:var(--sage)">89%</div><div class="kpi-sub">8 / 9 étapes validées</div></div>
+                  <div class="kpi-mini"><div class="kpi-lbl">Contrôles</div><div class="kpi-val" style="color:var(--amber)">13/15</div><div class="kpi-sub">2 anomalies mineures</div></div>
+                  <div class="kpi-mini"><div class="kpi-lbl">IS à payer</div><div class="kpi-val" style="color:var(--gold)">65 100</div><div class="kpi-sub">MAD · Solde après acomptes</div></div>
+                  <div class="kpi-mini"><div class="kpi-lbl">Dépôt DGI</div><div class="kpi-val" style="color:var(--sky)">31 mars</div><div class="kpi-sub">2025 · SIMPL-IS</div></div>
+                </div>
+                <div class="sign-zone">
+                  <div class="sign-ico">🖊</div>
+                  <div style="font-size:14px;font-weight:700">Signer la liasse fiscale</div>
+                  <div style="font-size:12px;color:var(--t2);text-align:center;max-width:380px">La liasse sera signée électroniquement par l'expert-comptable et prête pour le dépôt SIMPL-IS DGI.</div>
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+                    <button class="btn btn-gold">✍ Signer électroniquement</button>
+                    <button class="btn btn-ghost">📄 Exporter PDF liasse</button>
+                    <button class="btn btn-sky">🚀 Déposer SIMPL-IS</button>
+                  </div>
+                </div>
+                <div class="card">
+                  <div class="c-hd"><span class="c-tit">Documents à exporter</span></div>
+                  <div class="c-body" style="display:flex;flex-direction:column;gap:6px">
+                    <div class="doc-row ok"><span class="d-ico">📊</span><span class="d-nm">Bilan Actif / Passif 2024</span><span class="d-st">✓ Prêt</span><button class="btn btn-ghost btn-sm" style="margin-left:auto">Exporter</button></div>
+                    <div class="doc-row ok"><span class="d-ico">📈</span><span class="d-nm">CPC — Compte de Produits et Charges</span><span class="d-st">✓ Prêt</span><button class="btn btn-ghost btn-sm" style="margin-left:auto">Exporter</button></div>
+                    <div class="doc-row ok"><span class="d-ico">📉</span><span class="d-nm">ESG — État des Soldes de Gestion</span><span class="d-st">✓ Prêt</span><button class="btn btn-ghost btn-sm" style="margin-left:auto">Exporter</button></div>
+                    <div class="doc-row mis"><span class="d-ico">📋</span><span class="d-nm">ETIC — Annexes</span><span class="d-st">En cours</span><button class="btn btn-ghost btn-sm" style="margin-left:auto">Compléter</button></div>
+                    <div class="doc-row ok"><span class="d-ico">💰</span><span class="d-nm">Bordereau IS — Calcul impôt</span><span class="d-st">✓ Prêt</span><button class="btn btn-ghost btn-sm" style="margin-left:auto">Exporter</button></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+var CLIENTS = [
+  {id:0,nm:"MAROC TEXTILE SA",ini:"MT",col:"#5090C8",sc:"Industrie textile",ca:"1 225 000",md:10,lp:67,an:2,tva:"due"},
+  {id:1,nm:"ATLAS FOOD SARL",ini:"AF",col:"#3CB88A",sc:"Agro-alimentaire",ca:"842 000",md:11,lp:89,an:0,tva:"ok"},
+  {id:2,nm:"CASAINVEST SAS",ini:"CI",col:"#C8A45A",sc:"Immobilier",ca:"2 100 000",md:9,lp:42,an:3,tva:"due"},
+  {id:3,nm:"PHARMA MAGHREB",ini:"PM",col:"#D45A42",sc:"Pharmaceutique",ca:"3 450 000",md:11,lp:95,an:0,tva:"ok"},
+  {id:4,nm:"TECHNO BUILD SARL",ini:"TB",col:"#9B60D9",sc:"BTP",ca:"780 000",md:8,lp:30,an:1,tva:"retard"},
+  {id:5,nm:"SOUSS AGRI SARL",ini:"SA",col:"#3CB88A",sc:"Agriculture",ca:"1 680 000",md:11,lp:78,an:1,tva:"ok"}
+];
+
+var PCM = [
+  {cl:"1",lb:"Financement permanent",ac:[
+    {n:"1111",l:"Capital social"},{n:"1121",l:"Réserve légale"},
+    {n:"1151",l:"Report à nouveau"},{n:"1181",l:"Résultat net exercice"},
+    {n:"1411",l:"Emprunts obligataires"},{n:"1481",l:"Dettes de financement"}
+  ]},
+  {cl:"2",lb:"Actif immobilisé",ac:[
+    {n:"2111",l:"Terrains"},{n:"2121",l:"Constructions"},
+    {n:"2331",l:"Matériel et outillage"},{n:"2340",l:"Matériel de transport"},
+    {n:"2350",l:"Mobilier et agencements"},{n:"2411",l:"Titres de participation"},
+    {n:"2812",l:"Amort. immob. incorporelles"},{n:"2832",l:"Amort. constructions"},
+    {n:"2833",l:"Amort. matériel outillage"},{n:"2840",l:"Amort. matériel transport"}
+  ]},
+  {cl:"3",lb:"Actif circulant",ac:[
+    {n:"3111",l:"Marchandises"},{n:"3121",l:"Matières premières"},
+    {n:"3411",l:"Clients et comptes rattachés"},{n:"3421",l:"Personnel débiteur"},
+    {n:"3441",l:"État, IS"},{n:"3455",l:"État, TVA récupérable"},
+    {n:"3461",l:"Associés dividendes"},{n:"3911",l:"Prov. dépréciation stocks"},
+    {n:"3912",l:"Prov. dépréciation créances"}
+  ]},
+  {cl:"4",lb:"Passif circulant",ac:[
+    {n:"4411",l:"Fournisseurs et comptes rattachés"},
+    {n:"4421",l:"Personnel créditeur"},{n:"4432",l:"Organismes sociaux"},
+    {n:"4441",l:"État, IS à payer"},{n:"4455",l:"État, TVA facturée"},
+    {n:"4458",l:"État, autres taxes"}
+  ]},
+  {cl:"5",lb:"Trésorerie",ac:[
+    {n:"5141",l:"Banques, solde débiteur"},{n:"5161",l:"Caisse, monnaie nationale"},
+    {n:"5512",l:"Banques, solde créditeur"}
+  ]},
+  {cl:"6",lb:"Charges d'exploitation",ac:[
+    {n:"6111",l:"Achats de marchandises revendues"},{n:"6121",l:"Achats de matières premières"},
+    {n:"6131",l:"Loyers et charges locatives"},{n:"6141",l:"Études et prestations de services"},
+    {n:"6161",l:"Primes d'assurances"},{n:"6171",l:"Rémunérations du personnel"},
+    {n:"6174",l:"Charges sociales"},{n:"6181",l:"Dotations aux amortissements"},
+    {n:"6195",l:"Dotations aux provisions"},{n:"6300",l:"Charges financières"},
+    {n:"6500",l:"Charges non courantes"},{n:"6701",l:"Impôt sur les bénéfices"}
+  ]},
+  {cl:"7",lb:"Produits",ac:[
+    {n:"7111",l:"Ventes de marchandises"},{n:"7121",l:"Ventes de biens produits"},
+    {n:"7131",l:"Variation de stocks de produits"},{n:"7161",l:"Subventions d'exploitation"},
+    {n:"7197",l:"Reprises sur provisions exploitation"},{n:"7300",l:"Produits financiers"},
+    {n:"7500",l:"Produits non courants"},{n:"7700",l:"Reprises et transferts de charges"}
+  ]}
+];
+
+var STEPS = [
+  {id:1, nm:"Clôture des comptes", pct:100, st:"done", sb:"Déc. 2024",
+   docs:[{n:"Journal général décembre",s:"ok",src:"agent"},{n:"Grand livre final",s:"ok",src:"agent"},{n:"Relevés bancaires déc.",s:"ok",src:"import"},{n:"Rapprochement bancaire",s:"ok",src:"agent"}],
+   acts:[{d:true,t:"Soldes comptes 6xx et 7xx virés",s:"Résultat : 225 000 MAD ✓"},{d:true,t:"Extourne écritures N-1",s:"OD de reprise passées ✓"},{d:true,t:"Rapprochement bancaire",s:"Écart : 0 MAD ✓"}],
+   anoms:[{ty:"ok",tx:"Tous journaux clôturés correctement."},{ty:"ok",tx:"Rapprochement bancaire : aucun écart."}],
+   chat_ctx:"étape de clôture des comptes"},
+
+  {id:2, nm:"Amortissements", pct:100, st:"done", sb:"Tableau DGI",
+   docs:[{n:"Tableau amortissements N",s:"ok",src:"agent"},{n:"Fiches immobilisations",s:"ok",src:"import"},{n:"Acquisitions 2024",s:"ok",src:"agent"},{n:"Cessions 2024",s:"ok",src:"import"}],
+   acts:[{d:true,t:"Calcul dotations annuelles",s:"Total dotations : 42 000 MAD ✓"},{d:true,t:"Amort. dérogatoires",s:"Différence fiscal/comptable calculée ✓"},{d:true,t:"Écritures dotations (6181/2833)",s:"Passées automatiquement ✓"}],
+   anoms:[{ty:"ok",tx:"Dotations concordantes avec fiches immo. Total : 42 000 MAD."},{ty:"warn",tx:"Véhicule REF-V08 : durée résiduelle 6 mois. Prévoir sortie en 2025."}],
+   chat_ctx:"calcul des amortissements"},
+
+  {id:3, nm:"Provisions & Stocks", pct:100, st:"done", sb:"Inventaire physique",
+   docs:[{n:"Inventaire physique stocks",s:"ok",src:"import"},{n:"Tableau créances douteuses",s:"ok",src:"agent"},{n:"Liste litiges fournisseurs",s:"ok",src:"import"},{n:"PV inventaire signé",s:"ok",src:"import"}],
+   acts:[{d:true,t:"Dépréciation stocks obsolètes",s:"Provision 12 400 MAD (cpte 6195/3911) ✓"},{d:true,t:"Provision créances douteuses",s:"3 clients : 19 000 MAD (6195/3912) ✓"},{d:true,t:"Provision pour risques",s:"Litige fournisseur : 8 000 MAD ✓"}],
+   anoms:[{ty:"ok",tx:"Stocks inventoriés concordants avec la comptabilité."},{ty:"warn",tx:"Créance REF-2022-089 (38 000 MAD, > 18 mois). Provision à 50% constituée."}],
+   chat_ctx:"calcul des provisions et inventaire des stocks"},
+
+  {id:4, nm:"Régularisations", pct:100, st:"done", sb:"Charges / Produits à rattacher",
+   docs:[{n:"Charges constatées d'avance",s:"ok",src:"agent"},{n:"Produits constatés d'avance",s:"ok",src:"agent"},{n:"Charges à payer",s:"ok",src:"import"},{n:"Produits à recevoir",s:"ok",src:"import"}],
+   acts:[{d:true,t:"Charges constatées d'avance",s:"Assurance : 3 200 MAD / 12 mois ✓"},{d:true,t:"Produits à recevoir",s:"Loyer à facturer : 5 000 MAD ✓"},{d:true,t:"Charges à payer",s:"Honoraires comptable : 8 400 MAD ✓"}],
+   anoms:[{ty:"ok",tx:"Toutes les régularisations de fin d'exercice effectuées."},{ty:"ok",tx:"Impact sur résultat net : +2 300 MAD après régularisations."}],
+   chat_ctx:"régularisations de fin d'exercice"},
+
+  {id:5, nm:"Bilan & CPC", pct:100, st:"done", sb:"États de synthèse CGNC",
+   docs:[{n:"Balance générale finale",s:"ok",src:"agent"},{n:"Bilan actif",s:"ok",src:"agent"},{n:"Bilan passif",s:"ok",src:"agent"},{n:"CPC détaillé",s:"ok",src:"agent"}],
+   acts:[{d:true,t:"Bilan actif construit",s:"Total : 1 240 000 MAD ✓"},{d:true,t:"Bilan passif construit",s:"Total : 1 240 000 MAD ✓"},{d:true,t:"CPC — Résultat net",s:"225 000 MAD ✓ Concordance Bilan ✓"}],
+   anoms:[{ty:"ok",tx:"Bilan équilibré : Actif = Passif = 1 240 000 MAD ✓"},{ty:"warn",tx:"Créances clients = 380 000 MAD (31% CA). Niveau élevé à surveiller."}],
+   chat_ctx:"bilan et CPC"},
+
+  {id:6, nm:"ESG & CAF", pct:60, st:"act", sb:"Soldes de gestion",
+   docs:[{n:"CPC validé (étape 5)",s:"ok",src:"agent"},{n:"ESG calculé",s:"ok",src:"agent"},{n:"Détail VA par activité",s:"mis",src:"needed"},{n:"CAF définitive",s:"mis",src:"needed"}],
+   acts:[{d:true,t:"Marge brute sur ventes",s:"CA 1 225 000 - Achats 850 000 = 375 000 MAD ✓"},{d:true,t:"Valeur Ajoutée (VA)",s:"375 000 - Charges externes 158 000 = 217 000 MAD ✓"},{d:false,t:"EBE et résultat exploitation",s:"En attente validation CA par activité"},{d:false,t:"CAF = RN + Dotations - Reprises",s:"Estimation : 267 000 MAD — à confirmer"}],
+   anoms:[{ty:"ok",tx:"VA / CA = 34,2% — dans les normes secteur textile."},{ty:"warn",tx:"CAF non finalisée. Nécessite validation du détail VA par activité."}],
+   chat_ctx:"ESG et calcul de la CAF"},
+
+  {id:7, nm:"Tableau de financement", pct:0, st:"wait", sb:"Emplois / Ressources",
+   docs:[{n:"CAF validée (étape 6)",s:"mis",src:"needed"},{n:"Tableau financement N-1",s:"mis",src:"import"},{n:"Nouveaux emprunts 2024",s:"mis",src:"import"},{n:"Investissements réalisés",s:"mis",src:"agent"}],
+   acts:[{d:false,t:"Ressources stables (CAF + emprunts)",s:"Dépend étape 6"},{d:false,t:"Emplois stables (investissements)",s:"Dépend étape 6"},{d:false,t:"Variation BFR et trésorerie",s:"Contrôle final de cohérence"}],
+   anoms:[{ty:"warn",tx:"Étape verrouillée — compléter ESG & CAF (étape 6) d'abord."}],
+   chat_ctx:"tableau de financement"},
+
+  {id:8, nm:"ETIC & Résultat fiscal IS", pct:30, st:"act", sb:"Impôt + Annexes",
+   docs:[{n:"Tableau réintégrations",s:"ok",src:"agent"},{n:"Factures sans justificatifs",s:"err",src:"needed"},{n:"Notes ETIC annexes",s:"mis",src:"needed"},{n:"Bordereau IS calcul final",s:"mis",src:"needed"}],
+   acts:[{d:true,t:"Réintégrations fiscales",s:"Amendes 8 500 + sans justif. 12 000 MAD ✓"},{d:false,t:"Vérifier 3 factures manquantes",s:"34 500 MAD à régulariser (art. 146 CGI)"},{d:false,t:"Calcul IS final et cotis. min.",s:"IS estimé 65 100 MAD — CM = 6 125 MAD"},{d:false,t:"Rédiger notes ETIC (8-15 pages)",s:"Méthodes, engagements hors bilan"}],
+   anoms:[{ty:"err",tx:"3 factures sans justificatifs (art. 146 CGI) : 34 500 MAD. Réintégrer ou fournir justificatifs."},{ty:"warn",tx:"ETIC : 0 page rédigée. Obligatoire avant dépôt DGI."},{ty:"ok",tx:"Réintégrations amendes : 8 500 MAD passées ✓"}],
+   chat_ctx:"résultat fiscal IS et ETIC"},
+
+  {id:9, nm:"Contrôle & Dépôt DGI", pct:0, st:"wait", sb:"SIMPL-IS · 31 mars 2025",
+   docs:[{n:"Check-list 15 contrôles DGI",s:"mis",src:"needed"},{n:"Formulaires liasse DGI",s:"mis",src:"needed"},{n:"Bordereau IS signé",s:"mis",src:"needed"},{n:"Attestation de dépôt",s:"mis",src:"needed"}],
+   acts:[{d:false,t:"15 contrôles de cohérence",s:"Bilan, CPC, IS, TVA, IR, TP"},{d:false,t:"Génération formulaires DGI",s:"Liasse complète + bordereau IS"},{d:false,t:"Signature expert-comptable",s:"Validation finale avant envoi"},{d:false,t:"Dépôt SIMPL-IS en ligne",s:"Délai : 31 mars 2025 (art. 20 CGI)"}],
+   anoms:[{ty:"warn",tx:"Pénalité de retard : 15% de l'IS (art. 184 CGI) si dépôt après 31 mars 2025."}],
+   chat_ctx:"contrôle final et dépôt DGI"}
+];
+
+var CTRL_CHECKS = [
+  {ok:true, lbl:"Bilan équilibré", det:"Actif = Passif = 1 240 000 MAD"},
+  {ok:true, lbl:"Résultat Bilan = Résultat CPC", det:"225 000 MAD dans les deux états"},
+  {ok:false, lbl:"CA CPC = CA déclaré TVA", det:"Écart 45 000 MAD — à régulariser"},
+  {ok:true, lbl:"Dotations amortissements cohérentes", det:"42 000 MAD concordant avec tableau immo"},
+  {ok:true, lbl:"Provisions justifiées", det:"PV inventaire + fiches clients OK"},
+  {ok:true, lbl:"IS calculé ≥ Cotisation minimale", det:"65 100 > 6 125 MAD ✓"},
+  {ok:false, lbl:"Factures justificatifs complets", det:"3 factures manquantes > 10 000 MAD"},
+  {ok:true, lbl:"IR salaires concordants CPC", det:"Charges salariales CPC = déclarations IR ✓"},
+  {ok:true, lbl:"Trésorerie Bilan = Rapprochement", det:"Solde 87 500 MAD concordant ✓"},
+  {ok:true, lbl:"Acomptes IS déclarés", det:"4 × 14 600 MAD versés ✓"},
+  {ok:true, lbl:"TVA — pas de crédit suspect", det:"TVA nette positive sur tous les mois ✓"},
+  {ok:true, lbl:"Tableau de financement équilibré", det:"Emplois = Ressources ✓"},
+  {ok:false, lbl:"ETIC rédigé (≥ 8 pages)", det:"0 page rédigée — obligatoire DGI"},
+  {ok:true, lbl:"Exercice précédent concordant", det:"Report à nouveau N-1 correctement repris ✓"},
+  {ok:true, lbl:"Provisions N-1 reprises", det:"Reprises passées en OD ✓"}
+];
+
+var SAISIE_RULES = [
+  {kw:["vente","vendu","client","facture vente"],rows:[{n:"3411",l:"Clients",d:true},{n:"7111",l:"Ventes de marchandises",d:false},{n:"4455",l:"État, TVA facturée (20%)",d:false}],msg:"Écriture de vente générée. Débit 3411 (client) · Crédit 7111 (ventes) + 4455 (TVA collectée 20%). Réf: art. 99 CGI."},
+  {kw:["achat","achats","facture achat","fournisseur","matières","snep","marchandises"],rows:[{n:"6111",l:"Achats de marchandises",d:true},{n:"3455",l:"État, TVA récupérable (20%)",d:true},{n:"4411",l:"Fournisseurs",d:false}],msg:"Écriture d'achat générée. Débit 6111 (charges) + 3455 (TVA récup.) · Crédit 4411 (fournisseur). Art. 10 et 99 CGI."},
+  {kw:["salaire","salaires","paie","personnel","rémunération"],rows:[{n:"6171",l:"Rémunérations du personnel",d:true},{n:"6174",l:"Charges sociales",d:true},{n:"4421",l:"Personnel créditeur",d:false},{n:"4432",l:"Organismes sociaux CNSS",d:false}],msg:"Écritures de paie générées. Attention : retenue IR à déclarer le 20 du mois suivant (art. 87 CGI). CNSS à verser également."},
+  {kw:["amort","amortissement"],rows:[{n:"6181",l:"Dotations aux amortissements",d:true},{n:"2833",l:"Amort. cumulés matériel",d:false}],msg:"Dotation aux amortissements passée. Taux légaux : 10% constructions · 20% matériel · 25% véhicules · 33% informatique (art. 10-II CGI)."},
+  {kw:["loyer","location","bail"],rows:[{n:"6131",l:"Loyers et charges locatives",d:true},{n:"3455",l:"État, TVA récupérable",d:true},{n:"4411",l:"Fournisseur bailleur",d:false}],msg:"Charge de loyer enregistrée avec TVA récupérable. Vérifiez si le bailleur est assujetti à la TVA (art. 89 CGI)."},
+  {kw:["provision","dépréciation","créance douteuse"],rows:[{n:"6195",l:"Dotations aux provisions",d:true},{n:"3912",l:"Prov. dépréciation créances",d:false}],msg:"Provision pour dépréciation créances passée. Déductible si la créance est en litige ou contentieux prouvé (art. 10-I-E CGI). Conserver pièces justificatives."}
+];
+
+var FISCAL_REPS = [
+  "Selon <strong>l'art. 10 CGI</strong>, les charges déductibles doivent être réelles, exposées dans l'intérêt de l'entreprise, inscrites en comptabilité et appuyées de pièces justificatives. Les <strong>amendes et pénalités</strong> (art. 11-I-C) sont toujours réintégrées.",
+  "La <strong>cotisation minimale (art. 144 CGI)</strong> = 0,5% du CA HT. IS retenu = max(IS calculé, CM). Votre CM = 1 225 000 × 0,5% = 6 125 MAD. IS calculé 65 100 > CM → IS retenu = 65 100 MAD.",
+  "Taux <strong>IS 2024</strong> (art. 19 CGI) : 20% sur bénéfices ≤ 300 000 MAD · 28,25% de 300 001 à 1M MAD · 31% au-delà. Taux réduit 10% : entreprises exportatrices (5 premières années).",
+  "La <strong>TVA (art. 87-125 CGI)</strong> : taux 20% standard · 14% transport · 10% eau, hôtellerie, médicaments · 7% produits alimentaires de base. Déclaration mensuelle si CA > 1M MAD, trimestrielle sinon."
+];
+
+var CTRL_REPS = [
+  "Contrôle effectué. L'écart CA CPC / TVA déclarée (45 000 MAD) provient probablement de ventes non facturées ou d'avoirs non comptabilisés. Vérifiez le journal des ventes de décembre.",
+  "Les 3 factures manquantes doivent être soit fournies (originaux), soit les montants réintégrés au résultat fiscal (art. 146 CGI). À régulariser avant le dépôt.",
+  "L'ETIC est obligatoire selon le CGNC marocain. Il comprend : méthodes comptables, détail des postes significatifs, engagements hors bilan, événements post-clôture. Comptez 8 à 15 pages minimum."
+];
+
+var curCl = 0, fiI = 0, ctrlI = 0, lcI = {};
+
+function el(id){ return document.getElementById(id); }
+
+function toggleSb(){
+  var sb = el("sb");
+  sb.classList.toggle("open");
+}
+
+function G(v, btn){
+  document.querySelectorAll(".view").forEach(function(x){ x.classList.remove("on"); });
+  el("v-"+v).classList.add("on");
+  document.querySelectorAll(".sb-btn").forEach(function(x){ x.classList.remove("on"); });
+  if(btn) btn.classList.add("on");
+  var bc = el("bc");
+  if(v === "cl") bc.innerHTML = '<span class="bc-cur">Portefeuille clients</span>';
+  else if(v === "det"){ bc.innerHTML = "<span class=\"bc-a\" onclick=\"G('cl',el('sbi-cl'))\">Portefeuille</span><span class=\"bc-sep\"> / </span><span class=\"bc-cur\">" + CLIENTS[curCl].nm + "</span>"; }
+}
+
+function openCl(idx){
+  curCl = idx;
+  var c = CLIENTS[idx];
+  var av = el("det-av");
+  av.textContent = c.ini;
+  av.style.background = c.col + "22";
+  av.style.color = c.col;
+  av.style.border = "1px solid " + c.col + "44";
+  el("det-nm").textContent = c.nm;
+  el("det-sc").textContent = c.sc;
+  el("sbi-det-lbl").textContent = c.ini;
+  el("rm-cl-nm").textContent = c.nm;
+  var sbd = el("sbi-det");
+  sbd.style.display = "flex";
+  buildClients();
+  G("det", sbd);
+}
+
+function wP(name, btn){
+  document.querySelectorAll(".wpanel").forEach(function(x){ x.classList.remove("on"); });
+  el("wp-"+name).classList.add("on");
+  document.querySelectorAll(".det-item").forEach(function(x){ x.classList.remove("on"); });
+  if(btn) btn.classList.add("on");
+}
+
+function buildClients(){
+  var g = el("cl-grid"), h = "";
+  for(var i = 0; i < CLIENTS.length; i++){
+    var c = CLIENTS[i];
+    var tc = c.tva === "ok" ? "tgr" : c.tva === "due" ? "ta" : "tr";
+    var tl = c.tva === "ok" ? "TVA ✓" : c.tva === "due" ? "TVA due" : "TVA retard!";
+    h += '<div class="cl-card' + (i === curCl ? " sel" : "") + '" onclick="openCl(' + i + ')">';
+    h += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">';
+    h += '<div class="cl-av" style="background:' + c.col + '22;color:' + c.col + ';border:1px solid ' + c.col + '44">' + c.ini + '</div>';
+    h += '<div><div style="font-size:14px;font-weight:700">' + c.nm + '</div>';
+    h += '<div style="font-size:10px;color:var(--t3)">' + c.sc + '</div></div></div>';
+    h += '<div class="cl-stats">';
+    h += '<div class="cl-stat"><div class="cl-stat-v" style="color:var(--gold)">' + c.ca + '</div><div class="cl-stat-l">CA MAD</div></div>';
+    h += '<div class="cl-stat"><div class="cl-stat-v" style="color:var(--sky)">' + c.md + '/12</div><div class="cl-stat-l">Mois</div></div>';
+    h += '<div class="cl-stat"><div class="cl-stat-v" style="color:var(--sage)">' + c.lp + '%</div><div class="cl-stat-l">Liasse</div></div>';
+    h += '<div class="cl-stat"><div class="cl-stat-v" style="color:' + (c.an > 0 ? "var(--amber)" : "var(--sage)") + '">' + c.an + '</div><div class="cl-stat-l">Alertes</div></div>';
+    h += '</div>';
+    h += '<div style="display:flex;align-items:center;justify-content:space-between">';
+    h += '<span style="font-size:10px;color:var(--t3)">' + c.sc + ' · RC ' + (100000 + i * 12345) + '</span>';
+    h += '<span class="tag ' + tc + '">' + tl + '</span></div></div>';
+  }
+  g.innerHTML = h;
+}
+
+function buildPCM(data){
+  var b = el("pcm-body"), h = "";
+  for(var i = 0; i < data.length; i++){
+    var c = data[i];
+    h += '<div class="pcm-cls"><div class="pcm-ch" onclick="this.nextElementSibling.classList.toggle(&quot;open&quot;)">';
+    h += '<span class="pcm-cn">' + c.cl + '</span>' + c.lb;
+    h += '<span style="margin-left:auto;font-size:9px;color:var(--t3)">' + c.ac.length + '</span></div>';
+    h += '<div class="pcm-accs">';
+    for(var j = 0; j < c.ac.length; j++){
+      h += '<div class="pcm-acc" data-n="' + c.ac[j].n + '" data-l="' + c.ac[j].l + '" onclick="pickAcc(this.dataset.n,this.dataset.l)">';
+      h += '<span class="pcm-an">' + c.ac[j].n + '</span>';
+      h += '<span class="pcm-al">' + c.ac[j].l + '</span></div>';
+    }
+    h += '</div></div>';
+  }
+  b.innerHTML = h;
+}
+
+function filterPCM(v){
+  if(!v){ buildPCM(PCM); return; }
+  var q = v.toLowerCase(), f = [];
+  for(var i = 0; i < PCM.length; i++){
+    var ac = PCM[i].ac.filter(function(a){ return a.n.indexOf(q) >= 0 || a.l.toLowerCase().indexOf(q) >= 0; });
+    if(ac.length) f.push({cl: PCM[i].cl, lb: PCM[i].lb, ac: ac});
+  }
+  buildPCM(f);
+  document.querySelectorAll(".pcm-accs").forEach(function(p){ p.classList.add("open"); });
+}
+
+function pickAcc(n, l){
+  var inp = el("s-inp");
+  inp.value = inp.value ? inp.value + " | " + n + " " + l : n + " — " + l;
+  inp.focus();
+}
+
+function buildRoadmap(){
+  var c = el("rm-steps"), h = "";
+  for(var i = 0; i < STEPS.length; i++){
+    var s = STEPS[i];
+    var last = (i === STEPS.length - 1);
+    h += '<div class="rms ' + s.st + '" onclick="selStep(' + i + ')">';
+    h += '<div class="rms-line">';
+    h += '<div class="rms-circ">' + (s.st === "done" ? "✓" : s.id) + '</div>';
+    if(!last) h += '<div class="rms-conn"></div>';
+    h += '</div>';
+    h += '<div class="rms-body">';
+    h += '<div class="rms-hd"><span class="rms-nm">' + s.nm + '</span><span class="rms-pct">' + s.pct + '%</span></div>';
+    h += '<div class="rms-sub">' + s.sb + '</div>';
+    if(s.pct > 0 && s.pct < 100){
+      h += '<div class="pmin"><div class="pmin-f" style="width:' + s.pct + '%;background:var(--gold)"></div></div>';
+    }
+    h += '</div></div>';
+  }
+  c.innerHTML = h;
+  var done = STEPS.filter(function(s){ return s.pct === 100; }).length;
+  var pct = Math.round(done / STEPS.length * 100);
+  el("rm-fill").style.width = pct + "%";
+  el("rm-pct").textContent = pct + "% complétée";
+  el("rm-steps-lbl").textContent = done + " / " + STEPS.length + " étapes";
+  el("det-liasse-sub").textContent = done + " / " + STEPS.length + " étapes";
+}
+
+function selStep(idx){
+  el("rm-det-hd").style.display = "";
+  var s = STEPS[idx];
+  el("rm-num").textContent = String(s.id).padStart(2, "0");
+  el("rm-tit").textContent = s.nm;
+  el("rm-sub").textContent = s.sb + " · " + s.pct + "% complétée";
+
+  var tc = s.st === "done" ? "tgr" : s.st === "act" ? "tg" : "ta";
+  var tl = s.st === "done" ? "✓ Complète" : s.st === "act" ? "En cours" : "Verrouillée";
+  var topH = '<span class="tag ' + tc + '">' + tl + '</span>';
+  if(s.st !== "wait"){
+    topH += ' <button class="btn btn-gold btn-sm" onclick="openStepChat(' + idx + ')">💬 Poser une question</button>';
+    topH += ' <button class="btn btn-ghost btn-sm" onclick="showImport()">📥 Importer</button>';
+  }
+  if(s.st === "done"){
+    topH += ' <button class="btn btn-sky btn-sm" onclick="showStepResult(' + idx + ')">📄 Voir résultat</button>';
+  }
+  el("rm-top-btns").innerHTML = topH;
+
+  var h = "";
+
+  // Source legend
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px">';
+  h += '<span style="font-size:10px;color:var(--t3)">Sources :</span>';
+  h += '<span style="font-size:10px;background:var(--skybg);border:1px solid var(--skybr);color:var(--sky);padding:1px 6px;border-radius:3px">🤖 Agent</span>';
+  h += '<span style="font-size:10px;background:var(--gbg);border:1px solid var(--gbr);color:var(--gold);padding:1px 6px;border-radius:3px">📥 Import</span>';
+  h += '<span style="font-size:10px;background:var(--amberbg);border:1px solid var(--amberbr);color:var(--amber);padding:1px 6px;border-radius:3px">⚠ Requis</span>';
+  h += '</div>';
+
+  // 2 col: docs + actions
+  h += '<div class="two-col">';
+
+  // Documents
+  h += '<div><div class="det-sec-tit">Documents requis</div>';
+  for(var i = 0; i < s.docs.length; i++){
+    var d = s.docs[i];
+    var cls = d.s === "ok" ? "ok" : d.s === "err" ? "err" : "mis";
+    var ico = d.s === "ok" ? "📄" : d.s === "err" ? "❌" : "⚠️";
+    var stl = d.s === "ok" ? "✓ Disponible" : d.s === "err" ? "Erreur" : "Manquant";
+    var src_lbl = d.src === "agent" ? ' <span style="font-size:9px;color:var(--sky)">🤖</span>' : d.src === "import" ? ' <span style="font-size:9px;color:var(--gold)">📥</span>' : ' <span style="font-size:9px;color:var(--amber)">⚠</span>';
+    h += '<div class="doc-row ' + cls + '">';
+    h += '<span class="d-ico">' + ico + '</span>';
+    h += '<span class="d-nm">' + d.n + src_lbl + '</span>';
+    h += '<span class="d-st">' + stl + '</span>';
+    if(d.s !== "ok") h += '<button class="btn btn-ghost btn-sm" style="margin-left:4px">Importer</button>';
+    h += '</div>';
+  }
+  h += '</div>';
+
+  // Actions IA
+  h += '<div><div class="det-sec-tit">Actions de l&#x27;agent IA</div>';
+  for(var i = 0; i < s.acts.length; i++){
+    var a = s.acts[i];
+    h += '<div class="ai-act ' + (a.d ? "done" : "pending") + '">';
+    h += '<span class="ai-act-ico">' + (a.d ? "✅" : "✦") + '</span>';
+    h += '<div class="ai-act-body">';
+    h += '<div class="ai-act-tit">' + a.t + '</div>';
+    h += '<div class="ai-act-sub">' + a.s + '</div>';
+    h += '</div>';
+    if(!a.d) h += '<span style="color:var(--t3);font-size:11px">→</span>';
+    h += '</div>';
+  }
+  h += '</div></div>';
+
+  // Anomalies
+  h += '<div><div class="det-sec-tit">Analyse IA — Résultats & alertes</div>';
+  for(var i = 0; i < s.anoms.length; i++){
+    var a = s.anoms[i];
+    var ico2 = a.ty === "ok" ? "✓" : a.ty === "warn" ? "⚠" : "✗";
+    h += '<div class="anom ' + a.ty + '"><span class="anom-ico">' + ico2 + '</span><div>' + a.tx + '</div></div>';
+  }
+  h += '</div>';
+
+  // Chat section
+  var cid = "lmsg" + s.id;
+  if(!lcI[s.id]) lcI[s.id] = 0;
+  h += '<div class="card" id="step-chat-' + s.id + '">';
+  h += '<div class="c-hd"><span class="c-tit">💬 Dialogue avec l&#x27;agent — ' + s.nm + '</span><span class="tag tb">CGI · DGI · CGNC</span></div>';
+  h += '<div class="chat-msgs" id="' + cid + '">';
+  h += '<div class="msg m-ai"><div class="m-av">✦</div><div class="m-bbl">Étape <strong>' + s.nm + '</strong>. Je me base sur le CGI, la DGI et les normes CGNC. Que souhaitez-vous vérifier ou calculer ?</div></div>';
+  h += '</div>';
+  h += '<div class="chat-inp-row">';
+  h += '<input class="cinp" id="linp' + s.id + '" placeholder="Question CGI/DGI/CGNC sur cette étape...">';
+  h += '<button class="btn btn-gold" id="lbtn' + s.id + '" onclick="doLCBtn(' + s.id + ')">Envoyer ↗</button>';
+  h += '</div></div>';
+
+  el("rm-body").innerHTML = h;
+}
+
+function openStepChat(idx){
+  var s = STEPS[idx];
+  var chat = el("step-chat-" + s.id);
+  if(chat) chat.scrollIntoView({behavior:"smooth", block:"center"});
+}
+
+function showImport(){
+  alert("Fenêtre d'import : sélectionnez le fichier (Excel, PDF, CSV) à importer pour cette étape. L'agent l'analysera automatiquement.");
+}
+
+function buildCtrl(){
+  var c = el("ctrl-list"), h = "";
+  var ok = 0;
+  for(var i = 0; i < CTRL_CHECKS.length; i++){
+    var x = CTRL_CHECKS[i];
+    if(x.ok) ok++;
+    h += '<div class="ctrl-item" style="margin-bottom:6px">';
+    h += '<div class="ctrl-dot" style="background:' + (x.ok ? "var(--sage)" : "var(--coral)") + '"></div>';
+    h += '<div style="flex:1"><div style="font-size:12px;font-weight:600">' + x.lbl + '</div>';
+    h += '<div style="font-size:10px;color:var(--t3);margin-top:1px">' + x.det + '</div></div>';
+    h += '<span class="tag ' + (x.ok ? "tgr" : "tr") + '">' + (x.ok ? "✓ OK" : "⚠ À corriger") + '</span>';
+    h += '</div>';
+  }
+  c.innerHTML = h;
+}
+
+function addMsg(cid, txt, ai){
+  var c = el(cid);
+  if(!c) return;
+  var d = document.createElement("div");
+  d.className = "msg " + (ai ? "m-ai" : "m-u");
+  d.innerHTML = '<div class="m-av">' + (ai ? "✦" : "CK") + '</div><div class="m-bbl">' + txt + '</div>';
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function addTyping(cid){
+  var c = el(cid);
+  if(!c) return;
+  var d = document.createElement("div");
+  d.className = "msg m-ai";
+  d.id = "ty-" + cid;
+  d.innerHTML = '<div class="m-av">✦</div><div class="m-bbl"><span class="td"></span><span class="td"></span><span class="td"></span></div>';
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function rmTyping(cid){
+  var e = el("ty-" + cid);
+  if(e) e.remove();
+}
+
+function doSaisie(){
+  var inp = el("s-inp"), v = inp.value.trim();
+  if(!v) return;
+  addMsg("s-msgs", v, false);
+  inp.value = "";
+  addTyping("s-msgs");
+  setTimeout(function(){
+    rmTyping("s-msgs");
+    var low = v.toLowerCase(), r = null;
+    for(var i = 0; i < SAISIE_RULES.length; i++){
+      for(var j = 0; j < SAISIE_RULES[i].kw.length; j++){
+        if(low.indexOf(SAISIE_RULES[i].kw[j]) >= 0){ r = SAISIE_RULES[i]; break; }
+      }
+      if(r) break;
+    }
+    addMsg("s-msgs", r ? r.msg : "Écriture générée selon le Plan Comptable Marocain. Vérifiez les comptes et validez. Cliquez sur 'Voir justification légale' pour le détail.", true);
+    if(r){ updEC(r.rows, v); updateJustif(r); }
+    else { updateJustifDefault(v); }
+  }, 850);
+}
+
+function doFiscal(){
+  var inp = el("f-inp"), v = inp.value.trim();
+  if(!v) return;
+  addMsg("f-msgs", v, false);
+  inp.value = "";
+  addTyping("f-msgs");
+  setTimeout(function(){
+    rmTyping("f-msgs");
+    addMsg("f-msgs", FISCAL_REPS[fiI % FISCAL_REPS.length], true);
+    fiI++;
+  }, 1000);
+}
+
+function doLC(sid, ctx){
+  var inp = el("linp" + sid);
+  if(!inp) return;
+  var v = inp.value.trim();
+  if(!v) return;
+  var cid = "lmsg" + sid;
+  addMsg(cid, v, false);
+  inp.value = "";
+  addTyping(cid);
+  var resps = [
+    "Sur le sujet <strong>" + ctx + "</strong> : les normes CGNC et le CGI marocain imposent une justification documentaire complète. Je recommande de vérifier la concordance avec la balance avant de valider cette étape.",
+    "Selon la <strong>DGI Maroc</strong>, pour l'étape " + ctx + ", les documents sources doivent être conservés 10 ans (art. 211 CGI). Chaque calcul doit être réconcilié avec le grand livre.",
+    "D'après le <strong>CGI art. 10</strong> et les circulaires DGI, le traitement de " + ctx + " nécessite une justification pièce par pièce. Les montants que j'ai calculés sont cohérents avec vos écritures saisies."
+  ];
+  if(!lcI[sid]) lcI[sid] = 0;
+  setTimeout(function(){
+    rmTyping(cid);
+    addMsg(cid, resps[lcI[sid] % resps.length], true);
+    lcI[sid]++;
+  }, 1000);
+}
+
+function doCtrl(){
+  var inp = el("ctrl-inp"), v = inp.value.trim();
+  if(!v) return;
+  addMsg("ctrl-msgs", v, false);
+  inp.value = "";
+  addTyping("ctrl-msgs");
+  setTimeout(function(){
+    rmTyping("ctrl-msgs");
+    addMsg("ctrl-msgs", CTRL_REPS[ctrlI % CTRL_REPS.length], true);
+    ctrlI++;
+  }, 1000);
+}
+
+function fakeUpload(){
+  var zone = el("upload-zone");
+  zone.style.borderColor = "var(--sage)";
+  zone.style.background = "var(--sagebg)";
+  setTimeout(function(){
+    zone.style.display = "none";
+    el("uploaded-doc").style.display = "block";
+    addMsg("s-msgs", "J'ai analysé la facture <strong>FACT-2024-089.pdf</strong>. Montant TTC : 24 000 MAD · Fournisseur : SNEP SA · TVA 20% · Date : 15/11/2024. Voici l'écriture générée :", true);
+    setTimeout(function(){
+      el("ec-ref").textContent = "Journal Achats · JA/2024/0047 · FACT-2024-089";
+    }, 300);
+  }, 1200);
+}
+
+function showAnalyse(){
+  el("justif-card").style.display = "block";
+  el("justif-card").scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+function showJustif(){
+  var jc = el("justif-card");
+  jc.style.display = jc.style.display === "none" || jc.style.display === "" ? "block" : "none";
+  if(jc.style.display === "block") jc.scrollIntoView({behavior:"smooth", block:"nearest"});
+}
+
+
+
+
+function askDecl(){
+  var dc = el("decl-chat");
+  dc.style.display = dc.style.display === "none" ? "block" : "none";
+  if(dc.style.display === "block") dc.scrollIntoView({behavior:"smooth"});
+}
+
+function updEC(rows, txt){
+  var m = txt.match(/[0-9][0-9 ]*/g);
+  var base = m ? parseInt(m[0].replace(/ /g, "")) || 24000 : 24000;
+  var tva = Math.round(base * 0.2);
+  var ttc = base + tva;
+  function fmt(n){ return n.toLocaleString("fr") + ",00"; }
+  var h = "";
+  for(var i = 0; i < rows.length; i++){
+    var r = rows[i];
+    var amt = r.l.indexOf("TVA") >= 0 ? tva : r.d ? base : ttc;
+    h += "<tr><td><span class='cpill'>" + r.n + "</span></td><td>" + r.l + "</td>";
+    h += "<td>" + (r.d ? "<span class='dv'>" + fmt(amt) + "</span>" : "—") + "</td>";
+    h += "<td>" + (!r.d ? "<span class='cv'>" + fmt(amt) + "</span>" : "—") + "</td></tr>";
+  }
+  el("ec-rows").innerHTML = h;
+  el("tot-d").textContent = fmt(ttc) + " MAD";
+  el("tot-c").textContent = fmt(ttc) + " MAD";
+  // Update justif panel
+  if(el("j-ht"))  el("j-ht").textContent  = fmt(base) + " MAD";
+  if(el("j-tva")) el("j-tva").textContent = fmt(tva)  + " MAD";
+  if(el("j-ttc")) el("j-ttc").textContent = fmt(ttc)  + " MAD";
+}
+
+
+// ═══════════════════════════════════
+// HISTORIQUE MOIS
+// ═══════════════════════════════════
+var HIST_MONTHS = ["Janvier","Février","Mars","Avril","Mai","Juin","Juillet","Août","Septembre","Octobre","Novembre","Décembre"];
+var curHistMonth = 10; // Novembre = index 10
+
+var HIST_DATA = {
+  10: { // Novembre 2024
+    cnt: 47, totalD: 312400, totalC: 312400,
+    rows: [
+      {dt:"15/11",ref:"JA/047",jnl:"Achats",lbl:"Achat SNEP SA — Fact. INV-089",d:20000,c:0,st:"ok"},
+      {dt:"15/11",ref:"JA/047",jnl:"Achats",lbl:"TVA récup. SNEP SA",d:4000,c:0,st:"ok"},
+      {dt:"14/11",ref:"JV/031",jnl:"Ventes",lbl:"Vente Ahmed Distribution",d:0,c:50000,st:"ok"},
+      {dt:"14/11",ref:"JV/031",jnl:"Ventes",lbl:"TVA fact. Ahmed Dist.",d:0,c:10000,st:"ok"},
+      {dt:"13/11",ref:"JT/022",jnl:"Tréso.",lbl:"Virement fournisseur ATLAS",d:18500,c:0,st:"attente"},
+      {dt:"12/11",ref:"OD/008",jnl:"Div.",lbl:"Dotation amort. matériel",d:3200,c:3200,st:"ok"},
+      {dt:"10/11",ref:"JA/046",jnl:"Achats",lbl:"Achat emballages SOPACK",d:8400,c:0,st:"ok"},
+      {dt:"08/11",ref:"JV/030",jnl:"Ventes",lbl:"Vente MARSA SA",d:0,c:72000,st:"ok"},
+      {dt:"05/11",ref:"JT/021",jnl:"Tréso.",lbl:"Encaissement chèque client",d:0,c:60000,st:"ok"},
+      {dt:"03/11",ref:"OD/007",jnl:"Div.",lbl:"Provision créances douteuses",d:19000,c:19000,st:"ok"}
+    ]
+  },
+  9: { // Octobre 2024
+    cnt: 51, totalD: 284600, totalC: 284600,
+    rows: [
+      {dt:"31/10",ref:"OD/006",jnl:"Div.",lbl:"Régularisation charges à payer",d:8400,c:8400,st:"ok"},
+      {dt:"28/10",ref:"JV/029",jnl:"Ventes",lbl:"Vente NEXCOM SA",d:0,c:85000,st:"ok"},
+      {dt:"25/10",ref:"JA/045",jnl:"Achats",lbl:"Achat mat. premières CHIMEX",d:32000,c:0,st:"ok"},
+      {dt:"20/10",ref:"JT/020",jnl:"Tréso.",lbl:"Virement salaires octobre",d:0,c:124000,st:"ok"},
+      {dt:"15/10",ref:"JA/044",jnl:"Achats",lbl:"Achat fournitures bureau",d:2400,c:0,st:"ok"},
+      {dt:"10/10",ref:"JV/028",jnl:"Ventes",lbl:"Vente client CONFORT",d:0,c:45000,st:"ok"},
+      {dt:"05/10",ref:"OD/005",jnl:"Div.",lbl:"Dotation amort. véhicules",d:4200,c:4200,st:"ok"},
+      {dt:"02/10",ref:"JT/019",jnl:"Tréso.",lbl:"Encaissement virement client",d:0,c:90000,st:"ok"}
+    ]
+  },
+  8: { // Septembre 2024
+    cnt: 38, totalD: 198700, totalC: 198700,
+    rows: [
+      {dt:"30/09",ref:"OD/004",jnl:"Div.",lbl:"Clôture mensuelle — Résultat",d:0,c:0,st:"ok"},
+      {dt:"25/09",ref:"JV/027",jnl:"Ventes",lbl:"Vente TRADE MAROC",d:0,c:64000,st:"ok"},
+      {dt:"20/09",ref:"JA/043",jnl:"Achats",lbl:"Achat marchandises FOURNEX",d:28000,c:0,st:"ok"},
+      {dt:"15/09",ref:"JT/018",jnl:"Tréso.",lbl:"Paiement loyer septembre",d:0,c:15000,st:"ok"},
+      {dt:"10/09",ref:"JA/042",jnl:"Achats",lbl:"Réparation matériel",d:4800,c:0,st:"ok"},
+      {dt:"05/09",ref:"JV/026",jnl:"Ventes",lbl:"Vente client PREMIUM",d:0,c:52000,st:"ok"}
+    ]
+  }
+};
+// Fill missing months with generic data
+for(var m = 0; m < 9; m++){
+  if(!HIST_DATA[m]){
+    HIST_DATA[m] = {cnt: Math.floor(Math.random()*30)+20, totalD: Math.floor(Math.random()*200000)+100000, totalC:0,
+      rows:[
+        {dt:"20/0"+(m+1),ref:"JV/0"+(m+10),jnl:"Ventes",lbl:"Ventes du mois",d:0,c:Math.floor(Math.random()*80000)+40000,st:"ok"},
+        {dt:"15/0"+(m+1),ref:"JA/0"+(m+10),jnl:"Achats",lbl:"Achats fournisseurs",d:Math.floor(Math.random()*50000)+20000,c:0,st:"ok"},
+        {dt:"10/0"+(m+1),ref:"OD/0"+(m+1),jnl:"Div.",lbl:"Opérations diverses",d:Math.floor(Math.random()*10000)+3000,c:Math.floor(Math.random()*10000)+3000,st:"ok"}
+      ]
+    };
+    HIST_DATA[m].totalC = HIST_DATA[m].totalD;
+  }
+}
+
+function buildHistMonthPills(){
+  var p = el("month-pills");
+  if(!p) return;
+  var h = "";
+  for(var i = 0; i < 12; i++){
+    var done = i < 11;
+    var cls = i === curHistMonth ? "btn-gold" : done ? "btn-sage" : "btn-ghost";
+    h += '<button class="btn btn-sm ' + cls + '" style="flex-shrink:0;font-size:10px;padding:3px 8px" onclick="selectHistMonth(' + i + ')">' + HIST_MONTHS[i].substring(0,3) + '</button>';
+  }
+  p.innerHTML = h;
+}
+
+function selectHistMonth(m){
+  curHistMonth = m;
+  buildHistMonthPills();
+  buildHistTable();
+}
+
+function prevMonth(){
+  if(curHistMonth > 0){ curHistMonth--; buildHistMonthPills(); buildHistTable(); }
+}
+function nextMonth(){
+  if(curHistMonth < 11){ curHistMonth++; buildHistMonthPills(); buildHistTable(); }
+}
+
+function buildHistTable(){
+  var lbl = el("hist-month-lbl");
+  var cnt = el("hist-count");
+  var tb = el("hist-tbody");
+  var td = el("hist-total-d");
+  var tc = el("hist-total-c");
+  if(!lbl || !tb) return;
+
+  var d = HIST_DATA[curHistMonth];
+  lbl.textContent = HIST_MONTHS[curHistMonth] + " 2024";
+  cnt.textContent = d.cnt + " écritures";
+
+  function fmt(n){ return n > 0 ? n.toLocaleString("fr") + ",00" : "—"; }
+  var h = "";
+  for(var i = 0; i < d.rows.length; i++){
+    var r = d.rows[i];
+    var stag = r.st === "ok" ? '<span class="tag tgr">✓ OK</span>' : r.st === "attente" ? '<span class="tag tg">Attente</span>' : '<span class="tag tr">Erreur</span>';
+    h += "<tr>";
+    h += '<td class="hist-dt">' + r.dt + '</td>';
+    h += '<td><span class="cpill">' + r.ref + '</span></td>';
+    h += '<td class="hist-jnl">' + r.jnl + '</td>';
+    h += '<td style="font-size:11px">' + r.lbl + '</td>';
+    h += '<td>' + (r.d > 0 ? '<span class="dv">' + fmt(r.d) + '</span>' : '<span style="color:var(--t4)">—</span>') + '</td>';
+    h += '<td>' + (r.c > 0 ? '<span class="cv">' + fmt(r.c) + '</span>' : '<span style="color:var(--t4)">—</span>') + '</td>';
+    h += '<td>' + stag + '</td>';
+    h += '</tr>';
+  }
+  tb.innerHTML = h;
+  if(td) td.textContent = d.totalD.toLocaleString("fr") + ",00 MAD";
+  if(tc) tc.textContent = d.totalC.toLocaleString("fr") + ",00 MAD";
+}
+
+
+// ═══════════════════════════════════
+// STEP RESULTS (Voir résultat)
+// ═══════════════════════════════════
+var STEP_RESULTS = {
+  0: { // Clôture
+    title: "Rapport de clôture — Décembre 2024",
+    table_title: "Soldes des comptes clôturés",
+    cols: ["Compte","Libellé","Solde débiteur","Solde créditeur","Statut"],
+    rows: [
+      ["6111","Achats marchandises","850 000,00","—","✓ Soldé"],
+      ["7111","Ventes marchandises","—","1 225 000,00","✓ Soldé"],
+      ["6171","Rémunérations","248 000,00","—","✓ Soldé"],
+      ["6181","Dotations amort.","42 000,00","—","✓ Soldé"],
+      ["1181","Résultat net","—","225 000,00","✓ Viré"]
+    ],
+    summary: "Clôture effectuée. 847 écritures validées. Résultat net : 225 000 MAD viré en capitaux propres.",
+    alert: null
+  },
+  1: { // Amortissements
+    title: "Tableau des amortissements 2024",
+    table_title: "Dotations par catégorie d'immobilisation",
+    cols: ["Réf.","Désignation","Valeur brute","Taux","Dotation 2024","Cumul amort.","VNC"],
+    rows: [
+      ["IMM-001","Constructions atelier","350 000","10%","35 000","105 000","245 000"],
+      ["IMM-002","Matériel de production","80 000","20%","—","80 000","0 (amorti)"],
+      ["IMM-003","Véhicule commercial","120 000","25%","—","90 000","30 000"],
+      ["IMM-004","Matériel informatique","35 000","33%","—","35 000","0 (amorti)"],
+      ["IMM-005","Mobilier bureau","18 000","20%","3 600","10 800","7 200"],
+      ["IMM-006","Matériel outillage","48 000","20%","—","48 000","0 (amorti)"]
+    ],
+    summary: "Total dotations 2024 : 38 600 MAD. Valeur nette comptable totale : 282 200 MAD.",
+    alert: "Véhicule IMM-003 : VNC résiduelle 30 000 MAD — amortissement complet en 2025."
+  },
+  2: { // Provisions
+    title: "État des provisions au 31/12/2024",
+    table_title: "Détail des provisions constituées",
+    cols: ["Référence","Nature","Montant","Compte","Justification","Statut"],
+    rows: [
+      ["PROV-001","Dépréciation stocks obsolètes","12 400","6195/3911","PV inventaire 28/12/2024","✓ Justifiée"],
+      ["PROV-002","Créance douteuse — client REF-089","19 000","6195/3912","Litige en cours — dossier n°2024-089","✓ Justifiée"],
+      ["PROV-003","Créance douteuse — client ALFA","8 500","6195/3912","Retard > 12 mois — relances sans réponse","✓ Justifiée"],
+      ["PROV-004","Risque litige fournisseur","8 000","6195/1512","Contestation facture ATLAS","✓ Justifiée"]
+    ],
+    summary: "Total provisions : 47 900 MAD. Toutes justifiées par des pièces. Impact fiscal : déductibles sous réserve art. 10-I-E CGI.",
+    alert: "Créance REF-089 (38 000 MAD) : provision à 50% = 19 000 MAD. Si litige non résolu en 2025 → provision à 100%."
+  },
+  3: { // Régularisations
+    title: "État des régularisations au 31/12/2024",
+    table_title: "Charges et produits à rattacher",
+    cols: ["Type","Libellé","Montant","Compte D","Compte C","Période"],
+    rows: [
+      ["Charge constatée d'avance","Assurance annuelle (prorata)","3 200","4813","6161","Jan–Mar 2025"],
+      ["Charge constatée d'avance","Abonnement maintenance","1 800","4813","6141","Jan–Jun 2025"],
+      ["Produit à recevoir","Loyer local commercial à facturer","5 000","3491","7121","Déc. 2024"],
+      ["Charge à payer","Honoraires expert-comptable","8 400","6141","4411","Déc. 2024"],
+      ["Charge à payer","Intérêts courus emprunt","2 100","6300","4481","Déc. 2024"]
+    ],
+    summary: "Impact sur résultat : +2 300 MAD (produits > charges à rattacher). Toutes régularisations comptabilisées.",
+    alert: null
+  },
+  4: { // Bilan & CPC
+    title: "États de synthèse — Exercice 2024",
+    table_title: "Bilan condensé au 31/12/2024",
+    cols: ["ACTIF","Montant MAD","PASSIF","Montant MAD"],
+    rows: [
+      ["Immobilisations nettes","282 200","Capitaux propres","842 000"],
+      ["Stocks","148 600","Dettes de financement","180 000"],
+      ["Créances clients","380 000","Fournisseurs","124 000"],
+      ["TVA récupérable","18 400","Dettes fiscales et sociales","86 000"],
+      ["Autres actifs circulants","24 800","Autres dettes","8 200"],
+      ["Trésorerie actif","173 500","Trésorerie passif","—"],
+      ["","","",""],
+      ["<strong>TOTAL ACTIF</strong>","<strong>1 027 500</strong>","<strong>TOTAL PASSIF</strong>","<strong>1 027 500</strong> ✓"]
+    ],
+    summary: "Bilan équilibré : 1 027 500 MAD. Résultat net CPC : 225 000 MAD. Concordance Bilan/CPC : ✓",
+    alert: "Créances clients (380 000 MAD) représentent 31% du CA. Surveiller les encaissements."
+  }
+};
+
+function showStepResult(idx){
+  var s = STEPS[idx];
+  var res = STEP_RESULTS[idx];
+  if(!res){ alert("Résultat en cours de génération par l'agent..."); return; }
+
+  var h = "";
+  // Header banner
+  h += '<div style="background:var(--skybg);border:1px solid var(--skybr);border-radius:var(--r);padding:14px 16px;display:flex;align-items:center;gap:10px">';
+  h += '<span style="font-size:20px">📊</span>';
+  h += '<div><div style="font-size:13px;font-weight:700;color:var(--sky)">' + res.title + '</div>';
+  h += '<div><div style="font-size:13px;font-weight:700;color:var(--sky)">' + res.title + '</div>';
+  h += '<div style="font-size:11px;color:var(--t2);margin-top:2px">G&#233;n&#233;r&#233; par l&#x27;agent IA</div></div>';
+
+  // Summary
+  h += '<div class="anom ok"><span class="anom-ico">✓</span><div>' + res.summary + '</div></div>';
+  if(res.alert){
+    h += '<div class="anom warn"><span class="anom-ico">⚠</span><div>' + res.alert + '</div></div>';
+  }
+
+  // Table
+  h += '<div class="card">';
+  h += '<div class="c-hd"><span class="c-tit">' + res.table_title + '</span><div style="display:flex;gap:5px"><button class="btn btn-sky btn-sm">📥 Export Excel</button><button class="btn btn-ghost btn-sm">🖨 Imprimer</button></div></div>';
+  h += '<div style="overflow-x:auto"><table class="etbl"><thead><tr>';
+  for(var ci = 0; ci < res.cols.length; ci++){
+    h += '<th>' + res.cols[ci] + '</th>';
+  }
+  h += '</tr></thead><tbody>';
+  for(var ri = 0; ri < res.rows.length; ri++){
+    var row = res.rows[ri];
+    var isTot = ri === res.rows.length - 1 && idx === 4;
+    h += '<tr>';
+    for(var ci = 0; ci < row.length; ci++){
+      var v = row[ci];
+      var style = "";
+      if(isTot) style = "font-weight:700;border-top:2px solid var(--line2)";
+      if(v.indexOf && v.indexOf("✓") >= 0) v = '<span style="color:var(--sage)">' + v + '</span>';
+      if(v.indexOf && v.indexOf("amorti") >= 0) v = '<span style="color:var(--t3)">' + v + '</span>';
+      h += '<td' + (style ? ' style="' + style + '"' : '') + '>' + v + '</td>';
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table></div></div>';
+
+  // AI analysis
+  h += '<div class="card">';
+  h += '<div class="c-hd"><span class="c-tit">💬 Analyse IA de ce document</span><span class="tag tg">✦ Agent</span></div>';
+  h += '<div class="chat-msgs" id="res-msgs-' + idx + '"><div class="msg m-ai"><div class="m-av">✦</div><div class="m-bbl">Document <strong>' + res.title + '</strong> analysé. ' + res.summary + ' Posez-moi des questions.</div></div></div>';
+  h += '<div class="chat-inp-row"><input class="cinp" id="res-inp-' + idx + '" placeholder="Ex: Expliquer ce calcul, vérifier la conformité CGI..."><button class="btn btn-gold" onclick="doResChat(' + idx + ')">Analyser ↗</button></div>';
+  h += '</div>';
+
+  el("rm-body").innerHTML = h;
+  el("rm-det-hd").style.display = "none";
+  // scroll top
+  el("rm-body").scrollTop = 0;
+
+  // Re-bind enter
+  var ri2 = el("res-inp-" + idx);
+  if(ri2){ ri2.addEventListener("keydown", (function(i){ return function(e){ if(e.key==="Enter") doResChat(i); }; })(idx)); }
+}
+
+function doResChat(idx){
+  var inp = el("res-inp-" + idx);
+  if(!inp) return;
+  var v = inp.value.trim(); if(!v) return;
+  var cid = "res-msgs-" + idx;
+  addMsg(cid, v, false); inp.value = "";
+  addTyping(cid);
+  var r = ["Ce document est conforme aux normes CGNC et aux exigences DGI. Les montants sont réconciliés avec le grand livre.","Selon l'art. 10 CGI, ce traitement est correct. Les pièces justificatives sont présentes et le calcul est cohérent avec les données saisies.","Je confirme la conformité de ce calcul avec les normes CGNC marocaines et les circulaires DGI en vigueur."];
+  setTimeout(function(){ rmTyping(cid); addMsg(cid, r[Math.floor(Math.random()*r.length)], true); }, 900);
+}
+
+
+// ═══════════════════════════════════
+// CONTROLE EXPERT — CLICK DETAIL
+// ═══════════════════════════════════
+var CTRL_DOCS = [
+  {title:"Bilan équilibré",doc:"Bilan au 31/12/2024",
+   content:[{lbl:"Total Actif",val:"1 027 500 MAD",ok:true},{lbl:"Total Passif",val:"1 027 500 MAD",ok:true},{lbl:"Écart",val:"0 MAD",ok:true}],
+   advice:"Aucune action requise. Le bilan est parfaitement équilibré.",ok:true},
+  {title:"Résultat Bilan = Résultat CPC",doc:"Concordance Bilan / CPC",
+   content:[{lbl:"Résultat net CPC",val:"225 000 MAD",ok:true},{lbl:"Résultat au Bilan (cpte 1181)",val:"225 000 MAD",ok:true},{lbl:"Concordance",val:"✓ Identiques",ok:true}],
+   advice:"Résultat concordant dans les deux états. Aucune correction requise.",ok:true},
+  {title:"CA CPC = CA déclaré TVA",doc:"Réconciliation CA",
+   content:[{lbl:"CA CPC (cpte 7111+7121)",val:"1 225 000 MAD",ok:true},{lbl:"CA déclaré TVA (cumul)",val:"1 180 000 MAD",ok:false},{lbl:"Écart",val:"45 000 MAD ⚠",ok:false}],
+   advice:"CORRECTION REQUISE : Écart de 45 000 MAD. Vérifier les ventes de décembre non facturées ou les avoirs non comptabilisés. Corriger avant dépôt DGI.",ok:false},
+  {title:"Dotations amortissements",doc:"Tableau des amortissements",
+   content:[{lbl:"Dotations CPC (cpte 6181)",val:"38 600 MAD",ok:true},{lbl:"Total tableau immo.",val:"38 600 MAD",ok:true},{lbl:"Concordance",val:"✓ Identiques",ok:true}],
+   advice:"Amortissements cohérents avec le tableau DGI. Aucune correction.",ok:true},
+  {title:"Provisions justifiées",doc:"État des provisions",
+   content:[{lbl:"Total provisions (cpte 6195)",val:"47 900 MAD",ok:true},{lbl:"Pièces justificatives",val:"✓ Présentes",ok:true},{lbl:"Conformité art. 10-I-E CGI",val:"✓ Conforme",ok:true}],
+   advice:"Toutes les provisions sont justifiées par des pièces. Aucune action.",ok:true},
+  {title:"IS ≥ Cotisation minimale",doc:"Calcul IS vs CM",
+   content:[{lbl:"IS calculé (20% × résultat fiscal)",val:"65 100 MAD",ok:true},{lbl:"Cotisation minimale (0,5% CA)",val:"6 125 MAD",ok:true},{lbl:"IS retenu",val:"65 100 MAD ✓",ok:true}],
+   advice:"IS calculé supérieur à la CM. Correct. Art. 144 CGI respecté.",ok:true},
+  {title:"Factures justificatifs complets",doc:"Vérification factures",
+   content:[{lbl:"Total factures vérifiées",val:"847",ok:true},{lbl:"Factures sans justificatif",val:"3 factures ⚠",ok:false},{lbl:"Montant à régulariser",val:"34 500 MAD",ok:false}],
+   advice:"CORRECTION REQUISE : 3 factures > 10 000 MAD sans pièces justificatives. Obtenir les originaux ou réintégrer les montants au résultat fiscal (art. 146 CGI).",ok:false},
+  {title:"IR salaires concordants CPC",doc:"Réconciliation salaires",
+   content:[{lbl:"Charges salariales CPC (6171+6174)",val:"372 000 MAD",ok:true},{lbl:"Salaires déclarés IR (cumul)",val:"372 000 MAD",ok:true},{lbl:"Concordance",val:"✓ Identiques",ok:true}],
+   advice:"Concordance parfaite. Déclarations IR cohérentes avec la comptabilité.",ok:true},
+  {title:"Trésorerie Bilan = Rapprochement",doc:"Rapprochement bancaire",
+   content:[{lbl:"Trésorerie au Bilan",val:"173 500 MAD",ok:true},{lbl:"Solde rapprochement bancaire",val:"173 500 MAD",ok:true},{lbl:"Écart",val:"0 MAD ✓",ok:true}],
+   advice:"Trésorerie concordante. Rapprochement bancaire validé.",ok:true},
+  {title:"Acomptes IS déclarés",doc:"Historique acomptes IS",
+   content:[{lbl:"Q1 (31 mars)",val:"14 600 MAD ✓",ok:true},{lbl:"Q2 (30 juin)",val:"14 600 MAD ✓",ok:true},{lbl:"Q3 (30 sept.)",val:"14 600 MAD ✓",ok:true},{lbl:"Q4 (31 déc.)",val:"14 600 MAD — À payer",ok:false}],
+   advice:"3 acomptes versés. 4e acompte (Q4) de 14 600 MAD à verser avant le 31 décembre 2024.",ok:true},
+  {title:"TVA — Pas de crédit suspect",doc:"Analyse TVA mensuelle",
+   content:[{lbl:"Mois avec TVA positive",val:"11/12 mois",ok:true},{lbl:"Crédit TVA global",val:"0 MAD",ok:true},{lbl:"Cohérence taux appliqués",val:"✓ Taux 20% correct",ok:true}],
+   advice:"Aucun crédit TVA anormal. TVA cohérente sur toute l'année.",ok:true},
+  {title:"Tableau de financement équilibré",doc:"Tableau de financement",
+   content:[{lbl:"Total ressources stables",val:"312 000 MAD",ok:true},{lbl:"Total emplois stables",val:"312 000 MAD",ok:true},{lbl:"Équilibre",val:"✓ Balancé",ok:true}],
+   advice:"Tableau de financement équilibré. Aucune correction requise.",ok:true},
+  {title:"ETIC rédigé (≥ 8 pages)",doc:"État des Informations Complémentaires",
+   content:[{lbl:"Pages rédigées",val:"0 / 8 minimum ⚠",ok:false},{lbl:"Méthodes comptables",val:"Non rédigé",ok:false},{lbl:"Engagements hors bilan",val:"Non renseigné",ok:false}],
+   advice:"CORRECTION REQUISE : L'ETIC est obligatoire selon le CGNC. Rédiger les notes annexes (méthodes comptables, engagements hors bilan, événements post-clôture). Minimum 8 pages.",ok:false},
+  {title:"Exercice précédent concordant",doc:"Report à nouveau N-1",
+   content:[{lbl:"RAN N-1 (cpte 1151)",val:"617 000 MAD",ok:true},{lbl:"Résultat N-1 repris",val:"✓ Repris en OD",ok:true},{lbl:"Concordance",val:"✓ Correcte",ok:true}],
+   advice:"Report à nouveau correctement repris. Aucune correction.",ok:true},
+  {title:"Provisions N-1 reprises",doc:"Reprises de provisions N-1",
+   content:[{lbl:"Provisions N-1 au bilan",val:"32 500 MAD",ok:true},{lbl:"Reprises passées en OD",val:"32 500 MAD",ok:true},{lbl:"Solde provisions N-1",val:"0 MAD ✓",ok:true}],
+   advice:"Toutes les provisions N-1 ont été reprises ou maintenues selon leur statut. Conforme.",ok:true}
+];
+
+function buildCtrl(){
+  var c = el("ctrl-list"), h = "";
+  var okCnt = 0, errCnt = 0;
+  for(var i = 0; i < CTRL_CHECKS.length; i++){
+    var x = CTRL_CHECKS[i];
+    if(x.ok) okCnt++; else errCnt++;
+    h += '<div onclick="showCtrlDetail(' + i + ')" class="ctrl-check-item" id="ctrl-item-' + i + '">';
+    h += '<div style="width:7px;height:7px;border-radius:50%;flex-shrink:0;background:' + (x.ok ? "var(--sage)" : "var(--coral)") + '"></div>';
+    h += '<div style="flex:1"><div style="font-size:11px;font-weight:600">' + x.lbl + '</div>';
+    h += '<div style="font-size:10px;color:var(--t3);margin-top:1px">' + x.det + '</div></div>';
+    h += '<span style="font-size:10px;color:var(--t3)">→</span>';
+    h += '</div>';
+  }
+  c.innerHTML = h;
+  if(el("ctrl-ok-cnt")) el("ctrl-ok-cnt").textContent = okCnt;
+  if(el("ctrl-err-cnt")) el("ctrl-err-cnt").textContent = errCnt;
+}
+
+var ctrlItemStatus = {}; // track validate/correct per item
+
+function showCtrlDetail(idx){
+  // Highlight selected
+  for(var i = 0; i < CTRL_CHECKS.length; i++){
+    var it = el("ctrl-item-" + i);
+    if(it) it.style.background = i === idx ? "var(--gbg)" : "var(--ink3)";
+    if(it) it.style.borderColor = i === idx ? "var(--gbr)" : "var(--line)";
+  }
+
+  var x = CTRL_CHECKS[idx];
+  var doc = CTRL_DOCS[idx];
+  var status = ctrlItemStatus[idx] || (x.ok ? "ok" : "pending");
+
+  var h = "";
+
+  // Document header
+  var bcolor = status === "ok" ? "var(--sagebg)" : status === "corrected" ? "var(--sagebg)" : status === "ignored" ? "var(--amberbg)" : x.ok ? "var(--sagebg)" : "var(--coralbg)";
+  var bline = status === "ok" || status === "corrected" ? "var(--sagebr)" : status === "ignored" ? "var(--amberbr)" : x.ok ? "var(--sagebr)" : "var(--coralbr)";
+  h += '<div style="background:' + bcolor + ';border:1px solid ' + bline + ';border-radius:var(--r);padding:14px 16px">';
+  h += '<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">';
+  h += '<span style="font-size:18px">' + (x.ok ? "✅" : "⚠️") + '</span>';
+  h += '<div><div style="font-size:13px;font-weight:700">' + x.lbl + '</div>';
+  h += '<div style="font-size:11px;color:var(--t2);margin-top:1px">' + doc.doc + '</div></div>';
+  h += '</div>';
+  h += '<div style="font-size:12px;color:var(--t2);line-height:1.7">' + doc.advice + '</div>';
+  h += '</div>';
+
+  // Data points table
+  h += '<div class="card"><div class="c-hd"><span class="c-tit">📄 ' + doc.doc + '</span><button class="btn btn-ghost btn-sm">🖨 Imprimer</button></div>';
+  h += '<div style="padding:12px;display:flex;flex-direction:column;gap:7px">';
+  for(var ci = 0; ci < doc.content.length; ci++){
+    var cell = doc.content[ci];
+    h += '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--ink2);border-radius:var(--rs);border:1px solid var(--line)">';
+    h += '<span style="font-size:12px;color:var(--t2)">' + cell.lbl + '</span>';
+    h += '<span class="ctrl-val" style="color:' + (cell.ok ? 'var(--sage)' : 'var(--coral)') + '">' + cell.val + '</span>';
+  }
+  h += '</div></div>';
+
+  // Validation buttons
+  h += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
+  if(status !== "ok" && status !== "corrected"){
+    h += '<button class="btn btn-sage" onclick="validateCtrl(' + idx + ')">✓ Valider ce point</button>';
+    if(!x.ok){
+      h += '<button class="btn btn-gold" onclick="correctCtrl(' + idx + ')">🔧 Marquer comme corrigé</button>';
+      h += '<button class="btn btn-ghost" onclick="ignoreCtrl(' + idx + ')">Ignorer (risque accepté)</button>';
+    }
+  } else {
+    h += '<div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--sagebg);border:1px solid var(--sagebr);border-radius:var(--rs);font-size:12px;color:var(--sage)"><span>✓</span> Point validé — ' + (status === "corrected" ? "Corrigé par l'expert" : "Conforme") + '</div>';
+    h += '<button class="btn btn-ghost btn-sm" onclick="resetCtrl(' + idx + ')">Réinitialiser</button>';
+  }
+  h += '</div>';
+
+  el("ctrl-detail").innerHTML = h;
+}
+
+function validateCtrl(idx){
+  ctrlItemStatus[idx] = "ok";
+  CTRL_CHECKS[idx].ok = true;
+  buildCtrl();
+  showCtrlDetail(idx);
+  updateCtrlCounts();
+}
+function correctCtrl(idx){
+  ctrlItemStatus[idx] = "corrected";
+  CTRL_CHECKS[idx].ok = true;
+  buildCtrl();
+  showCtrlDetail(idx);
+  updateCtrlCounts();
+}
+function ignoreCtrl(idx){
+  ctrlItemStatus[idx] = "ignored";
+  buildCtrl();
+  showCtrlDetail(idx);
+}
+function resetCtrl(idx){
+  delete ctrlItemStatus[idx];
+  CTRL_CHECKS[idx].ok = CTRL_DOCS[idx].ok;
+  buildCtrl();
+  showCtrlDetail(idx);
+  updateCtrlCounts();
+}
+function updateCtrlCounts(){
+  var ok = CTRL_CHECKS.filter(function(x){ return x.ok; }).length;
+  var err = CTRL_CHECKS.length - ok;
+  if(el("ctrl-ok-cnt")) el("ctrl-ok-cnt").textContent = ok;
+  if(el("ctrl-err-cnt")) el("ctrl-err-cnt").textContent = err;
+}
+
+
+
+// ═══════════════════════════════
+// JUSTIFICATION CGI DYNAMIC
+// ═══════════════════════════════
+var JUSTIF_DATA = {
+  "achat": {
+    legal: "Article 10 du CGI marocain — Charges déductibles d'exploitation. L'achat de marchandises est déductible si réel, exposé dans l'intérêt de l'entreprise et justifié par une facture originale.",
+    comptes: "6111 (Achats de marchandises) · 3455 (État, TVA récupérable 20%) · 4411 (Fournisseurs et comptes rattachés)",
+    cond: "Facture originale obligatoire (art. 146 CGI) · TVA récupérable si achat pour opération taxable · Fournisseur assujetti à la TVA"
+  },
+  "vente": {
+    legal: "Article 9 du CGI marocain — Produits imposables. Les ventes de marchandises constituent un chiffre d'affaires taxable à la TVA au taux de 20% (art. 99 CGI). À enregistrer à la date de livraison.",
+    comptes: "3411 (Clients et comptes rattachés) · 7111 (Ventes de marchandises) · 4455 (État, TVA facturée 20%)",
+    cond: "Facture de vente émise · TVA collectée à reverser à la DGI le 20 du mois suivant (art. 110 CGI) · Chiffre d'affaires imposable à l'IS"
+  },
+  "salaire": {
+    legal: "Article 56 CGI — Revenus salariaux. Les rémunérations du personnel sont des charges déductibles (art. 10 CGI). La retenue IR à la source est obligatoire (art. 87 CGI), ainsi que les cotisations CNSS.",
+    comptes: "6171 (Rémunérations du personnel) · 6174 (Charges sociales) · 4421 (Personnel créditeur) · 4432 (Organismes sociaux CNSS)",
+    cond: "Bulletin de paie obligatoire · Retenue IR à déclarer avant le 20 du mois suivant · CNSS : 6,74% salarié + 21,09% patronal"
+  },
+  "amort": {
+    legal: "Article 10-II du CGI marocain — Amortissements déductibles. Les taux légaux : 10% constructions · 20% matériel et outillage · 25% véhicules de transport · 33% matériel informatique.",
+    comptes: "6181 (Dotations aux amortissements) · 28xx (Amortissements cumulés selon catégorie)",
+    cond: "Bien inscrit à l'actif · Amortissement linéaire de droit commun · Concordance avec tableau DGI obligatoire · Pas de déduction si déficit fictif"
+  },
+  "loyer": {
+    legal: "Article 10 CGI — Charges locatives déductibles. Les loyers sont déductibles s'ils correspondent à la valeur locative réelle. TVA récupérable si le bailleur est assujetti (art. 89 CGI).",
+    comptes: "6131 (Loyers et charges locatives) · 3455 (État, TVA récupérable) · 4411 (Fournisseur bailleur)",
+    cond: "Contrat de bail signé · TVA à vérifier selon statut bailleur · Loyer non excessif par rapport à la valeur locative normale"
+  },
+  "provision": {
+    legal: "Article 10-I-E CGI — Provisions déductibles. Les provisions pour dépréciation de créances douteuses sont déductibles si la créance est en litige ou contentieux prouvé, avec pièces justificatives.",
+    comptes: "6195 (Dotations aux provisions pour dépréciation) · 3912 (Provisions pour dépréciation des créances clients)",
+    cond: "Créance en litige prouvé (mise en demeure, dossier contentieux) · Pièces justificatives conservées · Reprise si créance recouvrée"
+  },
+  "default": {
+    legal: "Plan Comptable Marocain (CGNC) — Comptabilité générale. L'écriture respecte le principe de la partie double : tout débit a un crédit correspondant. Conformité aux normes CGNC marocaines.",
+    comptes: "Comptes sélectionnés selon la nature de l'opération dans le Plan Comptable Marocain (CGNC 1994)",
+    cond: "Pièce justificative obligatoire (facture, bulletin, contrat) · Conservation 10 ans (art. 211 CGI) · Enregistrement chronologique dans le journal"
+  }
+};
+
+function updateJustif(rule){
+  var key = "default";
+  if(rule.kw.indexOf("achat") >= 0 || rule.kw.indexOf("achats") >= 0 || rule.kw.indexOf("fournisseur") >= 0) key = "achat";
+  else if(rule.kw.indexOf("vente") >= 0 || rule.kw.indexOf("vendu") >= 0) key = "vente";
+  else if(rule.kw.indexOf("salaire") >= 0 || rule.kw.indexOf("paie") >= 0) key = "salaire";
+  else if(rule.kw.indexOf("amort") >= 0) key = "amort";
+  else if(rule.kw.indexOf("loyer") >= 0) key = "loyer";
+  else if(rule.kw.indexOf("provision") >= 0) key = "provision";
+  var d = JUSTIF_DATA[key];
+  if(el("justif-legal")) el("justif-legal").textContent = d.legal;
+  if(el("justif-comptes")) el("justif-comptes").textContent = d.comptes;
+  if(el("justif-cond")) el("justif-cond").textContent = d.cond;
+}
+
+function updateJustifDefault(v){
+  var d = JUSTIF_DATA["default"];
+  if(el("justif-legal")) el("justif-legal").textContent = d.legal;
+  if(el("justif-comptes")) el("justif-comptes").textContent = d.comptes;
+  if(el("justif-cond")) el("justif-cond").textContent = d.cond;
+}
+
+
+// ═══════════════════════════════
+// NOUVEAU CLIENT MODAL
+// ═══════════════════════════════
+function openNewClientModal(){
+  var overlay = document.createElement("div");
+  overlay.id = "cl-modal-overlay";
+  overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)";
+  overlay.innerHTML = [
+    '<div style="background:var(--ink2);border:1px solid var(--line2);border-radius:14px;width:480px;max-height:80vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.5)">',
+      '<div style="padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between">',
+        '<div>',
+          '<div style="font-size:15px;font-weight:700">Nouveau client</div>',
+          '<div style="font-size:11px;color:var(--t2);margin-top:2px">Créer un dossier client</div>',
+        '</div>',
+        '<button onclick="closeNewClient()" style="background:var(--ink4);border:1px solid var(--line2);border-radius:5px;width:28px;height:28px;cursor:pointer;color:var(--t2);font-size:14px">✕</button>',
+      '</div>',
+      '<div style="padding:20px;display:flex;flex-direction:column;gap:14px">',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("Raison sociale *", "cl-nm", "text", "Ex: MAROC TEXTILE SA"),
+          modalField("Forme juridique", "cl-forme", "select", "SA|SARL|SNC|Auto-entrepreneur|GIE"),
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("Secteur d'activité", "cl-sect", "text", "Ex: Industrie textile"),
+          modalField("Numéro RC", "cl-rc", "text", "Ex: 123456"),
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("ICE", "cl-ice", "text", "Ex: 001234567000012"),
+          modalField("IF (Identifiant Fiscal)", "cl-if", "text", "Ex: 12345678"),
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("CNSS", "cl-cnss", "text", "Ex: 9876543"),
+          modalField("Régime TVA", "cl-tva", "select", "Mensuel|Trimestriel|Exonéré"),
+        '</div>',
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("Téléphone", "cl-tel", "text", "Ex: +212 6 00 00 00 00"),
+          modalField("Email", "cl-email", "email", "Ex: comptabilite@societe.ma"),
+        '</div>',
+        modalField("Adresse complète", "cl-addr", "text", "Ex: 123 Rue Mohammed V, Casablanca"),
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">',
+          modalField("CA prévisionnel (MAD)", "cl-ca", "text", "Ex: 1 200 000"),
+          modalField("Exercice de départ", "cl-ex", "select", "2024|2023|2022|2025"),
+        '</div>',
+        '<div style="padding:10px 12px;background:var(--gbg);border:1px solid var(--gbr);border-radius:7px;font-size:11px;color:var(--t2)">',
+          "<span style='color:var(--gold);font-weight:600'>✦ Agent IA</span> : import automatique du plan comptable marocain, 12 mois cr&eacute;&eacute;s.",
+          '<button onclick="closeNewClient()" class="btn btn-ghost">Annuler</button>',
+          '<button onclick="saveNewClient()" class="btn btn-gold">Créer le dossier ↗</button>',
+        '</div>',
+      '</div>',
+    '</div>'
+  ].join('');
+  document.body.appendChild(overlay);
+  // Close on backdrop click
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) closeNewClient(); });
+}
+
+function modalField(label, id, type, placeholder){
+  if(type === "select"){
+    var opts = placeholder.split("|").map(function(o){ return '<option>' + o + '</option>'; }).join('');
+    return '<div><div class="mdl-lbl">' + label + '</div><select id="' + id + '" class="mdl-sel">' + opts + '</select></div>';
+  }
+  return '<div><div class="mdl-lbl">' + label + '</div><input id="' + id + '" type="' + type + '" placeholder="' + placeholder + '" class="mdl-inp"></div>';
+}
+
+function closeNewClient(){
+  var o = document.getElementById("cl-modal-overlay");
+  if(o) o.remove();
+}
+
+function saveNewClient(){
+  var nm = document.getElementById("cl-nm");
+  if(!nm || !nm.value.trim()){ 
+    nm.style.borderColor = "var(--coral)";
+    nm.focus();
+    return; 
+  }
+  var sect = document.getElementById("cl-sect");
+  var ca = document.getElementById("cl-ca");
+  var name = nm.value.trim();
+  var words = name.split(" ");
+  var ini = words.map(function(w){ return w[0]; }).join("").substring(0,2).toUpperCase();
+  var colors = ["#5090C8","#3CB88A","#C8A45A","#D45A42","#9B60D9","#D4884A","#38A89A","#C84090"];
+  var col = colors[CLIENTS.length % colors.length];
+  var newCl = {
+    id: CLIENTS.length,
+    nm: name,
+    ini: ini,
+    col: col,
+    sc: sect ? sect.value.trim() || "Non renseigné" : "Non renseigné",
+    ca: ca ? ca.value.trim() || "—" : "—",
+    md: 0,
+    lp: 0,
+    an: 0,
+    tva: "ok"
+  };
+  CLIENTS.push(newCl);
+  closeNewClient();
+  buildClients();
+  // Show success toast
+  showToast("Dossier " + name + " créé avec succès ✓", "sage");
+}
+
+function showToast(msg, type){
+  var t = document.createElement("div");
+  var col = type === "sage" ? "var(--sage)" : type === "coral" ? "var(--coral)" : "var(--gold)";
+  var bg = type === "sage" ? "var(--sagebg)" : type === "coral" ? "var(--coralbg)" : "var(--gbg)";
+  var br = type === "sage" ? "var(--sagebr)" : type === "coral" ? "var(--coralbr)" : "var(--gbr)";
+  t.style.cssText = "position:fixed;bottom:24px;right:24px;background:" + bg + ";border:1px solid " + br + ";color:" + col + ";padding:10px 16px;border-radius:8px;font-size:12px;font-weight:600;z-index:2000;animation:fadeInUp .3s ease";
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(function(){ t.style.opacity = "0"; t.style.transition = "opacity .3s"; setTimeout(function(){ t.remove(); }, 300); }, 2500);
+}
+
+
+// INIT
+document.addEventListener("keydown", function(e){
+  if(e.key === "Enter" && e.target.id && e.target.id.startsWith("linp")){
+    var sid = parseInt(e.target.id.replace("linp",""));
+    doLC(sid, "cette étape");
+  }
+});
+
+function doLCBtn(sid){ doLC(sid, "cette étape"); }
+
+buildClients();
+buildPCM(PCM);
+buildRoadmap();
+selStep(4);
+buildCtrl();
+buildHistMonthPills();
+buildHistTable();
+</script>
+</body>
+</html>
